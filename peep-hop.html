@@ -2,6 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<script src="./game-navigation.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="peep-hop-sync-url" content="https://peep-hop-progress.rpaterson.workers.dev/progress">
 <meta name="theme-color" content="#16152e">
@@ -276,7 +277,7 @@ button:active { transform: scale(.98); }
 <body>
 <div class="fireworks" id="fireworks" aria-hidden="true"></div>
 <main id="game">
-  <nav aria-label="Games"><a href="./">← All games</a></nav>
+  <nav aria-label="Games"><a data-game-navigation href="./">← All games</a></nav>
   <header class="game-header">
     <div class="game-title">
       <div>
