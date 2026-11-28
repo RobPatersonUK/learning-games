@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="peep-hop-sync-url" content="">
 <meta name="theme-color" content="#16152e">
 <title>Dexter’s Peep Hop</title>
 <style>
@@ -23,15 +24,32 @@ a, .sub { color: #c8c3e7; }
   padding: 13px;
   margin: 12px 0;
 }
-.top, .controls {
+.controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
 }
-.top { justify-content: space-between; }
 .controls label { display: flex; align-items: center; gap: 6px; }
-.controls input { width: 22px; height: 22px; accent-color: #b3a5ff; }
+.controls input { width: 22px; height: 22px; accent-color: #b3a5ff; flex-shrink: 0; }
+.is-playing .game-controls {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 42px;
+  grid-template-areas: "hints audio restart help"; gap: 6px; align-items: stretch;
+}
+.is-playing #hint-control, .boss-label { grid-area: hints; }
+.is-playing #audio-control { grid-area: audio; }
+.is-playing #restart { grid-area: restart; }
+.is-playing #show-help { grid-area: help; }
+.is-playing .game-controls button { padding: 4px 6px; min-width: 0; line-height: 1.1; }
+.is-playing #restart[hidden], .is-playing #show-help[hidden] { display: block !important; visibility: hidden; }
+.is-playing #connect-progress, .is-playing #sync-status { display: none; }
+.boss-label { align-self: center; justify-self: start; background: #65448e; color: #fae9ff; }
+@media (max-width: 550px) {
+  .is-playing .game-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 38px);
+    grid-template-areas: "hints audio" "restart help";
+  }
+}
 button, select {
   font: inherit;
   border-radius: 10px;
@@ -44,9 +62,79 @@ button, select {
 :focus-visible { outline: 3px solid #ffe17c; outline-offset: 2px; }
 button:active { transform: scale(.98); }
 .pill { padding: 4px 9px; border-radius: 20px; background: #48416b; }
-#bank { font-size: clamp(1.15rem, 2.8vw, 1.6rem); padding: 5px 13px; line-height: 1.25; }
+.run-results { display: grid; gap: 10px; align-content: start; font-variant-numeric: tabular-nums; }
+.run-results dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; margin: 0; max-width: 32rem; }
+.run-results dt, .run-results dd { margin: 0; }
+.fireworks { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
+.fireworks span {
+  position: absolute; left: var(--x); top: var(--y); width: .42rem; height: .42rem;
+  border-radius: 50%; background: var(--colour); box-shadow: 0 0 10px var(--colour);
+  animation: firework-burst 1s var(--delay) ease-out both;
+}
+@keyframes firework-burst {
+  0% { opacity: 0; transform: translate(0, 20px) scale(.4); }
+  18% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.55); }
+}
+.mastery-meter.level-up progress {
+  border-color: #a2ffcf; box-shadow: 0 0 13px #52ffc4, inset 0 0 8px #52ffc47c;
+}
+@media (prefers-reduced-motion: reduce) { .fireworks { display: none; } }
+.run-total { font-size: clamp(1.5rem, 5vw, 2.5rem); color: #ffe391; }
+.game-header { display: grid; gap: 7px; }
+.game-title { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.scoreboard, .score-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.score-tile {
+  min-width: 0; min-height: 52px; display: grid; align-content: center; gap: 3px; padding: 5px 9px;
+  border: 1px solid #7063a6; border-radius: 9px; background: linear-gradient(155deg, #41366b, #252142);
+  box-shadow: inset 0 1px #a494ca55, 0 2px #121226; text-align: center;
+}
+.score-tile span, .score-tile label { font-size: clamp(.68rem, 1.5vw, .9rem); }
+.score-tile strong { color: #ffe391; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.mastery-meter progress {
+  appearance: none; width: 100%; height: 1.2rem; border: 1px solid #9384bd; border-radius: 6px;
+  overflow: hidden; background: #16142d; accent-color: #78dea2;
+}
+.mastery-meter progress::-webkit-progress-bar { background: #16142d; }
+.mastery-meter progress::-webkit-progress-value { background: linear-gradient(#98f8c2, #38bb88); }
+.mastery-meter progress::-moz-progress-bar { background: linear-gradient(#98f8c2, #38bb88); }
+.how-to-play { padding: 13px 16px; border: 1px solid #605988; border-radius: 10px; background: #292348; }
+.how-to-play h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.how-to-play ul { margin: 0; padding-left: 1.25em; }
+.how-to-play li + li { margin-top: 5px; }
+.next-question {
+  min-height: 52px; padding: 6px; border-color: #605988; font-size: clamp(.9rem, 2vw, 1.2rem); font-weight: 750;
+}
+.next-question:disabled { background: #2d284b; color: #c3bbd7; cursor: default; }
+.next-question:not(:disabled) { background: #ffdf7c; border-color: #fff0ae; color: #241735; box-shadow: 0 0 12px #ffd971b0; }
+.boss-choices .boss-correct { background: #28644f; border-color: #92f4b8; }
+.boss-choices .boss-wrong { background: #753954; border-color: #ff9cb4; }
+.boss-selected { box-shadow: inset 0 0 0 2px #f5f1ff; }
+.boss-choices button:disabled { color: white; opacity: 1; }
+.boss-entry { display: grid; align-content: start; gap: 8px; width: min(100%, 25rem); }
+.boss-entry input {
+  width: 100%; min-height: 50px; padding: 5px 12px; font: 750 1.6rem system-ui;
+  color: #f5f1ff; background: #181831; border: 2px solid #7063a6; border-radius: 8px;
+}
+.boss-entry input.boss-correct { background: #28644f; border-color: #92f4b8; }
+.boss-entry input.boss-wrong { background: #753954; border-color: #ff9cb4; }
+.boss-keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.boss-keypad button { min-height: 44px; padding: 5px; }
+.boss-keypad [type="submit"] { background: #ffdf7c; color: #241735; font-weight: 750; }
+.boss-keypad button:disabled { opacity: .6; cursor: default; }
+@media (max-width: 550px) { .scoreboard { grid-template-columns: minmax(0, 1fr); } }
+.boss-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-content: start; }
+.boss-choices button { min-height: 60px; font-size: 1.3rem; }
+.test-badge { color: #ffe391; border: 1px solid #b58a45; }
 #prompt { margin: 14px 0 4px; font-size: clamp(1.6rem, 4vw, 2.25rem); line-height: 1.12; }
 #feedback { margin: 4px 0 12px; min-height: 1.5em; color: #ffe17c; }
+#prompt[tabindex="-1"]:focus { outline: none; }
+.is-playing #prompt { color: #fff5db; text-shadow: 0 0 .38em #ffda865c; }
+.is-playing #feedback { height: 2.7em; line-height: 1.3; overflow-y: auto; }
+@media (max-width: 550px) { .is-playing #feedback { height: 3.9em; } }
+.square:focus-visible, .boss-choices button:focus-visible, .boss-keypad button:focus-visible,
+#boss-input:focus-visible, #next:focus-visible { outline-color: #9dd8ff; }
 #feedback.complete { color: #8effbb; }
 [hidden] { display: none !important; }
 .play-area { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 270px); gap: 12px; }
@@ -54,7 +142,10 @@ button:active { transform: scale(.98); }
 .array-panel p { margin: 0 0 12px; }
 .array { display: grid; gap: 4px; width: fit-content; max-width: 100%; max-height: 330px; overflow: auto; }
 .array-row { display: flex; gap: 4px; }
-.array-dot { width: clamp(10px, 1.35vw, 16px); aspect-ratio: 1; border-radius: 50%; background: #c8adff; }
+.array-dot { width: clamp(10px, 1.35vw, 16px); aspect-ratio: 1; border-radius: 50%; background: #82b6f4; }
+.array-dot.multiple { background: #78dea2; }
+.array-dot.incorrect { background: #dd778b; }
+.array-dot.leftover { background: #ff9aae; outline: 2px solid #ffe3e8; }
 .wallet { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .peep-token { position: relative; display: inline-grid; place-items: center; width: 100%; font-size: clamp(18px, 3.3vw, 30px); line-height: 1.1; }
 .peep-token.used::after {
@@ -183,29 +274,81 @@ button:active { transform: scale(.98); }
 </style>
 </head>
 <body>
+<div class="fireworks" id="fireworks" aria-hidden="true"></div>
 <main id="game">
   <nav aria-label="Games"><a href="./">← All games</a></nav>
-  <header class="top">
-    <div>
-      <h1><span class="peep-chick" aria-hidden="true"></span> Dexter’s Peep Hop</h1>
-      <div class="sub">Use the number grid to find the answer</div>
+  <header class="game-header">
+    <div class="game-title">
+      <div>
+        <h1><span class="peep-chick" aria-hidden="true"></span> Dexter’s Peep Hop</h1>
+        <div class="sub">Use the number grid to find the answer</div>
+      </div>
+      <strong class="pill test-badge" id="test-mode" hidden>Test mode</strong>
     </div>
-    <div class="controls" aria-label="Peep rewards">
-      <strong class="pill" id="difficulty"></strong>
-      <strong class="pill" id="bank"></strong>
+    <div class="scoreboard" aria-label="Game scores and progress">
+      <div class="score-group">
+        <button class="next-question" id="next" type="button" disabled>Next question ➜</button>
+        <div class="score-tile"><span>Current score</span><strong id="current-score">0</strong></div>
+      </div>
+      <div class="score-group">
+        <div class="score-tile"><span>High score</span><strong id="high-score">0</strong></div>
+        <div class="score-tile mastery-meter">
+          <label for="mastery-progress">Multiplications mastered</label>
+          <progress id="mastery-progress" value="0" max="121"></progress>
+        </div>
+      </div>
     </div>
   </header>
   <section class="panel" aria-label="Times table game">
-    <div class="controls">
+    <div class="controls game-controls">
       <button id="start" type="button">Start game</button>
-      <label><input id="hints" type="checkbox" checked> Skip-count hints</label>
-      <label><input id="audio" type="checkbox" checked> Audio</label>
+      <label id="hint-control"><input id="hints" type="checkbox" checked> Skip-count hints</label>
+      <strong class="pill boss-label" id="boss-label" hidden>Boss battle</strong>
+      <label id="audio-control"><input id="audio" type="checkbox" checked> Audio</label>
       <button id="restart" type="button" hidden>↻ Restart question</button>
-      <button id="next" type="button" hidden>Next question ➜</button>
-      <button id="reset-progress" type="button" hidden>Reset progress</button>
+      <button id="show-help" type="button" hidden>Show help</button>
+      <button id="connect-progress" type="button" hidden>Pair this device</button>
+      <span id="sync-status" role="status"></span>
     </div>
-    <h2 id="prompt"></h2>
+    <section class="how-to-play" id="how-to-play" aria-labelledby="how-to-title">
+      <h2 id="how-to-title">How to play</h2>
+      <ul>
+        <li>Tap the answer on the number grid. Each try costs a Peep. Any Peeps left when you solve it go towards your score.</li>
+        <li>At the end of the round, you’ll take on the boss.</li>
+        <li>After a correct answer, tap <strong>Next question</strong>. On Mac, you can also press <strong>Space</strong>.</li>
+      </ul>
+    </section>
+    <h2 id="prompt" tabindex="-1"></h2>
     <p id="feedback" role="status"></p>
+    <section class="run-results" id="run-results" aria-label="Peep score breakdown" hidden>
+      <dl>
+        <dt id="run-practice-label">Practice Peeps</dt><dd id="run-practice"></dd>
+        <dt>Difficulty multiplier</dt><dd id="run-factor"></dd>
+        <dt id="run-boss-label">Boss bonus</dt><dd id="run-boss"></dd>
+        <dt id="run-speed-label">Boss speed bonus</dt><dd id="run-speed"></dd>
+        <dt class="run-total">Total Peeps</dt><dd class="run-total" id="run-total"></dd>
+        <dt>Multiplications mastered</dt><dd id="run-mastered"></dd>
+      </dl>
+    </section>
+    <form class="boss-entry" id="boss-entry" hidden>
+      <label for="boss-input">Your answer</label>
+      <input id="boss-input" type="text" inputmode="none" readonly autocomplete="off">
+      <div class="boss-keypad" id="boss-keypad">
+        <button type="button" data-digit="1">1</button>
+        <button type="button" data-digit="2">2</button>
+        <button type="button" data-digit="3">3</button>
+        <button type="button" data-digit="4">4</button>
+        <button type="button" data-digit="5">5</button>
+        <button type="button" data-digit="6">6</button>
+        <button type="button" data-digit="7">7</button>
+        <button type="button" data-digit="8">8</button>
+        <button type="button" data-digit="9">9</button>
+        <button type="button" id="boss-delete" aria-label="Delete last digit">⌫</button>
+        <button type="button" data-digit="0">0</button>
+        <button type="submit" id="boss-submit" disabled>Enter</button>
+      </div>
+    </form>
+    <div class="boss-choices" id="boss-choices" aria-label="Answer choices" hidden></div>
     <div class="play-area" id="play-area" hidden>
       <div class="number-board">
         <div class="wallet" id="wallet" role="group"></div>
@@ -221,16 +364,24 @@ button:active { transform: scale(.98); }
 <script>
 const hints = document.getElementById('hints');
 const prompt = document.getElementById('prompt');
+const bossLabel = document.getElementById('boss-label');
 const feedback = document.getElementById('feedback');
 const next = document.getElementById('next');
 const startButton = document.getElementById('start');
+const howToPlay = document.getElementById('how-to-play');
 const restartButton = document.getElementById('restart');
 const playArea = document.getElementById('play-area');
 const wallet = document.getElementById('wallet');
-const bank = document.getElementById('bank');
-const difficulty = document.getElementById('difficulty');
-const resetButton = document.getElementById('reset-progress');
-const progressKey = 'peep-hop-progress-v1';
+const currentScoreDisplay = document.getElementById('current-score');
+const masteryProgress = document.getElementById('mastery-progress');
+const fireworks = document.getElementById('fireworks');
+const help = document.getElementById('show-help');
+const testMode = new URLSearchParams(window.location?.search).get('mode') === 'test';
+const progressKey = testMode ? 'peep-hop-test-progress-v1' : 'peep-hop-progress-v1';
+if (testMode) {
+  document.getElementById('test-mode').hidden = false;
+  document.title = 'Test mode · ' + document.title;
+}
 const array = document.getElementById('array');
 const arrayEquation = document.getElementById('array-equation');
 const audioToggle = document.getElementById('audio');
@@ -238,7 +389,7 @@ const grid = document.getElementById('grid');
 const tableLength = 12;
 const gridWidth = 10;
 const gridLength = gridWidth * 15;
-const questionSets = [
+const exampleSets = [
   [[3, 2], [2, 5], [4, 10], [5, 1], [5, 2], [4, 5]],
   [[4, 3], [5, 4], [6, 2], [3, 6], [7, 5], [6, 4]],
   [[6, 7], [4, 8], [8, 3], [6, 9], [8, 6], [7, 4]],
@@ -246,6 +397,19 @@ const questionSets = [
   [[9, 7], [11, 8], [12, 9], [8, 12], [9, 11], [10, 6], [6, 3, true], [4, 4, true]],
   [[12, 8], [11, 7], [9, 12], [12, 11], [11, 9], [12, 12], [7, 6, true], [8, 7, true]]
 ];
+const tableTiers = [0, 0, 1, 1, 0, 2, 3, 2, 3, 0, 4, 4];
+const questionSets = exampleSets.map(set => set.filter(fact => fact[0] > 1 && fact[1] > 1));
+const existingFacts = new Set(questionSets.flat().map(factKey));
+for (let groups = 2; groups <= tableLength; groups++) {
+  for (let size = 2; size <= tableLength; size++) {
+    const fact = [groups, size];
+    if (existingFacts.has(factKey(fact))) continue;
+    const challenge = groups >= 7 && groups !== 10 ? 1 : 0;
+    const tier = Math.min(questionSets.length - 1, tableTiers[size - 1] + challenge);
+    questionSets[tier].push(fact);
+  }
+}
+const multiplicationFacts = new Set(questionSets.flat().filter(fact => !fact[2]).map(factKey));
 let tierIndex = -1;
 let pendingQuestions = [];
 let questionIndex = -1;
@@ -262,6 +426,14 @@ let tapped;
 let lastTap;
 const startingPeeps = 10;
 let remaining;
+let bossFinishedAt;
+let recall = false;
+let helpUsed = false;
+let restarted = false;
+let recallStart = Infinity;
+let roundId;
+let learning;
+const recallWindow = 6000;
 const peepTokens = [];
 for (let index = 0; index < startingPeeps; index++) {
   const token = document.createElement('span');
@@ -319,12 +491,13 @@ grid.addEventListener('keydown', event => {
 function updateSquares() {
   squares.forEach((square, index) => {
     const number = index + 1;
-    const hinted = !missingFactor && hints.checked && anchors.has(number / factor);
-    const outcome = tapped.get(number);
+    const hinted = runStage !== 'boss' && (!recall || helpUsed) && !missingFactor && hints.checked && anchors.has(number / factor);
+    const inBoss = runStage === 'boss';
+    const outcome = inBoss ? undefined : tapped.get(number);
     square.classList.toggle('hinted', hinted);
     square.classList.toggle('tapped', Boolean(outcome));
     square.classList.toggle('found', outcome === 'landed');
-    square.classList.toggle('latest', number === lastTap);
+    square.classList.toggle('latest', runStage !== 'boss' && number === lastTap);
     square.classList.toggle('crossed', outcome === 'non-multiple' || outcome === 'incorrect');
     const descriptions = {
       'landed': 'landed',
@@ -337,135 +510,265 @@ function updateSquares() {
   });
 }
 
+function showEquation(equation) {
+  if (equation === prompt.textContent) return;
+  prompt.textContent = equation;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  prompt.animate?.([
+    { textShadow: '0 0 .6em #ffde97bb' },
+    { textShadow: '0 0 .38em #ffda865c' }
+  ], { duration: 550, easing: 'ease-out' });
+}
+
+function focusEquation() {
+  prompt.focus({ preventScroll: true });
+}
+
 function draw(message) {
   const complete = landing === question * factor;
   const product = question * factor;
-  prompt.textContent = missingFactor
+  showEquation(missingFactor
     ? (complete ? question : '?') + ' × ' + factor + ' = ' + product
-    : question + ' × ' + factor + ' = ' + (complete ? landing : '?');
+    : question + ' × ' + factor + ' = ' + (complete ? landing : '?'));
   wallet.setAttribute('aria-label', remaining + ' of ' + startingPeeps + ' Peeps left');
   peepTokens.forEach((token, index) => token.classList.toggle('used', index >= remaining));
   updateProgressDisplay();
   feedback.classList.toggle('complete', complete);
   feedback.textContent = message;
-  next.hidden = !complete;
+  next.textContent = 'Next question ➜';
+  next.disabled = !complete;
+  help.hidden = !recall || helpUsed || complete;
   restartButton.hidden = complete;
   updateSquares();
 }
 
-function updateProgressDisplay() {
-  difficulty.textContent = 'Difficulty ' + Math.max(1, tierIndex + 1) + ' of ' + questionSets.length;
-  bank.textContent = 'Peeps collected: ' + banked;
+function countMastered() {
+  return [...factProgress()].filter(([key, item]) =>
+    multiplicationFacts.has(key) && item.status === 'mastered').length;
 }
 
-function saveProgress() {
+function practiceScore() {
+  const multiplier = practiceCount ? Number((difficultySum / practiceCount).toFixed(2)) : 1;
+  return { multiplier, total: Math.round((practicePeeps ?? 0) * multiplier) };
+}
+
+function updateProgressDisplay() {
+  if (runStage !== 'summary') currentScoreDisplay.textContent = practiceScore().total + (bossScore ?? 0) * bossPeepValue;
+  if (runStage === 'practice' || runStage === 'boss' || runTallying) return;
+  highScoreDisplay.textContent = highScore();
+  masteryProgress.max = multiplicationFacts.size;
+  masteryProgress.value = countMastered();
+}
+
+function storeProgress(progress) {
   try {
-    window.localStorage.setItem(progressKey, JSON.stringify({
-      tierIndex, questionIndex, pendingQuestions, reviewQueue, reviewing, banked,
-      fact: [question, factor, missingFactor],
-      earned: landing === question * factor ? remaining : null
-    }));
+    window.localStorage.setItem(progressKey, JSON.stringify(progress));
   } catch {
-    // The current session can still be played when browser storage is unavailable.
+    // Play can continue when browser storage is unavailable.
   }
+}
+
+function snapshot() {
+  return {
+    tierIndex, questionIndex, pendingQuestions: [...pendingQuestions], reviewQueue: reviewQueue.map(item => ({ ...item })),
+    reviewing, banked, recall, roundId,
+    fact: [question, factor, missingFactor],
+    earned: landing === question * factor ? remaining : null
+  };
+}
+
+function saveProgress(sync = true) {
+  const progress = questionIndex >= 0 ? snapshot() : savedProgress;
+  if (!progress) return;
+  storeProgress({ ...progress, learning });
+  if (sync) queueSync();
+}
+
+function laterCheckpoint(left, right) {
+  if (!left || !right) return left ?? right;
+  const compare = right.tierIndex - left.tierIndex || right.questionIndex - left.questionIndex;
+  if (compare) return compare > 0 ? right : left;
+  const completed = Number(right.earned !== null) - Number(left.earned !== null);
+  if (completed) return completed > 0 ? right : left;
+  return (right.completedAt ?? 0) > (left.completedAt ?? 0) ? right : left;
+}
+
+function factKey(fact) {
+  return fact[0] + ':' + fact[1] + ':' + Number(Boolean(fact[2]));
+}
+
+function factProgress() {
+  const facts = new Map();
+  for (const event of learning.events) {
+    if (!event.fact) continue;
+    const key = factKey(event.fact);
+    const previous = facts.get(key);
+    if (previous?.status === 'mastered') continue;
+    if (!previous || event.status === 'mastered' || event.completedAt >= previous.completedAt) {
+      facts.set(key, event);
+    }
+  }
+  return facts;
+}
+
+function validFact(fact) {
+  return Array.isArray(fact) && [fact[0], fact[1]].every(value =>
+    Number.isInteger(value) && value >= 1 && value <= tableLength) &&
+    (fact[2] === undefined || typeof fact[2] === 'boolean');
+}
+
+function validProgress(saved) {
+  return Number.isInteger(saved?.tierIndex) && Boolean(questionSets[saved.tierIndex]) &&
+    Number.isSafeInteger(saved.questionIndex) && saved.questionIndex >= 0 &&
+    Number.isSafeInteger(saved.banked) && saved.banked >= 0 && validFact(saved.fact) &&
+    (saved.earned === null || (Number.isInteger(saved.earned) && saved.earned >= 0 && saved.earned <= startingPeeps)) &&
+    Array.isArray(saved.pendingQuestions) && saved.pendingQuestions.every(validFact) &&
+    Array.isArray(saved.reviewQueue) && saved.reviewQueue.every(item =>
+      validFact(item?.fact) && Number.isSafeInteger(item.due) && item.due >= 0);
 }
 
 function readProgress() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(progressKey));
-    if (!Number.isInteger(saved?.tierIndex) || !questionSets[saved.tierIndex] ||
-      !Number.isInteger(saved.questionIndex) || saved.questionIndex < 0 ||
-      !Number.isInteger(saved.banked) || saved.banked < 0 ||
-      !Array.isArray(saved.fact) || !Array.isArray(saved.pendingQuestions) ||
-      !Array.isArray(saved.reviewQueue)) return null;
-    return saved;
+    return validProgress(saved) ? saved : null;
   } catch {
     return null;
   }
 }
 
-function restart() {
+function restart(peeps = startingPeeps) {
   landing = 0;
   tapped = new Map();
   lastTap = null;
-  remaining = startingPeeps;
-  resetArray();
+  remaining = peeps;
+  helpUsed = false;
+  recallStart = Infinity;
+  if (recall) {
+    array.replaceChildren();
+    arrayEquation.textContent = 'Try this one from memory.';
+  } else {
+    showArray();
+  }
   squares[keyboardSquare - 1].tabIndex = -1;
   keyboardSquare = 1;
   squares[0].tabIndex = 0;
-  draw('Each try costs a peep.');
+  draw(recall ? 'Recall check. Try the answer from memory.' : '');
 }
 
-function shuffleTier(tier, previousTable) {
-  const shuffled = [...tier];
+function shuffleFacts(facts) {
+  const shuffled = [...facts];
   for (let index = shuffled.length - 1; index > 0; index--) {
     const pick = Math.floor(Math.random() * (index + 1));
     [shuffled[index], shuffled[pick]] = [shuffled[pick], shuffled[index]];
   }
-
-  function arrange(remaining, lastTable) {
-    if (!remaining.length) return [];
-    for (const [index, fact] of remaining.entries()) {
-      if (fact[1] === lastTable) continue;
-      const rest = remaining.filter((_, candidate) => candidate !== index);
-      const tail = arrange(rest, fact[1]);
-      if (tail) return [fact, ...tail];
-    }
-    return null;
-  }
-
-  return arrange(shuffled, previousTable);
+  return shuffled;
 }
 
 function chooseQuestion() {
+  const facts = factProgress();
+  const isMastered = fact => facts.get(factKey(fact))?.status === 'mastered';
+  const checkpoint = learning.checkpoint;
+  if (checkpoint && checkpoint.tierIndex > tierIndex) {
+    tierIndex = checkpoint.tierIndex;
+    pendingQuestions = [...checkpoint.pendingQuestions];
+    questionIndex = Math.max(questionIndex, checkpoint.questionIndex);
+  }
+  tierIndex = Math.max(0, tierIndex);
+  while (tierIndex < questionSets.length - 1 &&
+    questionSets[tierIndex].every(fact => fact[2] || isMastered(fact))) {
+    tierIndex++;
+    pendingQuestions = [];
+  }
+
+  const unlocked = questionSets.slice(0, tierIndex + 1).flat();
+  const eligible = fact => fact[0] > 1 && fact[1] > 1 && !isMastered(fact);
+  pendingQuestions = pendingQuestions.filter(eligible);
+  if (!pendingQuestions.length) pendingQuestions = shuffleFacts(unlocked.filter(eligible));
+  const differentTable = pendingQuestions.findIndex(fact => fact[1] !== factor);
+  if (differentTable > 0) {
+    [pendingQuestions[0], pendingQuestions[differentTable]] =
+      [pendingQuestions[differentTable], pendingQuestions[0]];
+  }
   if (!pendingQuestions.length) {
-    tierIndex = Math.min(tierIndex + 1, questionSets.length - 1);
-    pendingQuestions = shuffleTier(questionSets[tierIndex], factor);
+    window.speechSynthesis?.cancel();
+    prompt.textContent = 'All facts mastered!';
+    feedback.textContent = 'You’ve mastered every fact in Peep Hop.';
+    playArea.hidden = true;
+    help.hidden = true;
+    next.disabled = true;
+    restartButton.hidden = true;
+    return false;
   }
+
   questionIndex++;
-  const reviewIndex = reviewing ? -1 : reviewQueue.findIndex(({ fact, due }) =>
-    due <= questionIndex && fact[1] !== factor && fact[1] !== pendingQuestions[0][1]);
-  reviewing = reviewIndex !== -1;
-  const fact = reviewing ? reviewQueue.splice(reviewIndex, 1)[0].fact : pendingQuestions.shift();
+  const nextTable = pendingQuestions[0][1];
+  const dueForRecall = fact => {
+    const progress = facts.get(factKey(fact));
+    return progress?.status === 'ready' &&
+      (progress.session !== sessionId || questionIndex >= progress.round + 4);
+  };
+  const ready = reviewing ? null : questionSets.slice(0, tierIndex + 1).flat().find(fact =>
+    fact[1] !== factor && fact[1] !== nextTable && dueForRecall(fact));
+  const reviewIndex = reviewing || ready ? -1 : reviewQueue.findIndex(({ fact, due }) =>
+    eligible(fact) && due <= questionIndex && fact[1] !== factor && fact[1] !== nextTable);
+  reviewing = Boolean(ready) || reviewIndex !== -1;
+  const fact = ready ?? (reviewIndex !== -1 ? reviewQueue.splice(reviewIndex, 1)[0].fact : pendingQuestions.shift());
   [question, factor, missingFactor = false] = fact;
+  recall = dueForRecall(fact);
+  roundId = newId();
   missedFact = false;
+  restarted = false;
   restart();
-  saveProgress();
+  saveProgress(false);
+  return true;
 }
 
-function resetArray() {
-  if (missingFactor && hints.checked) {
-    showArray(question * factor, true);
+function showArray(selection = null) {
+  const target = question * factor;
+  const correct = selection !== null && (missingFactor ? selection === question : selection % factor === 0);
+  const comparison = missingFactor ? Math.min(selection, tableLength) * factor : selection;
+  const dotCount = Math.max(target, comparison);
+  const colour = correct ? 'multiple' : 'incorrect';
+
+  if (missingFactor) {
+    arrayEquation.textContent = correct
+      ? question + ' × ' + factor + ' = ' + target
+      : 'Count the rows. There are ' + factor + ' dots in each row.';
+  } else if (selection === null) {
+    arrayEquation.textContent = question + ' rows of ' + factor;
   } else {
-    array.replaceChildren();
-    arrayEquation.textContent = missingFactor
-      ? 'Tap the missing number of rows.'
-      : 'Tap a multiple to see its array.';
+    const groups = Math.floor(selection / factor);
+    const remainder = selection % factor;
+    arrayEquation.textContent = correct
+      ? selection / factor + ' × ' + factor + ' = ' + selection
+        + (selection < target && target - selection === factor ? '. One more row of ' + factor + ' reaches the answer.' : '')
+        + (selection > target && selection - target === factor ? '. One fewer row of ' + factor + ' reaches the answer.' : '')
+      : groups + (groups === 1 ? ' full row' : ' full rows') + ' of ' + factor + ' and ' + remainder + ' left over.';
   }
-}
 
-function showArray(number, hideFactor = false) {
-  const rows = number / factor;
-  arrayEquation.textContent = hideFactor
-    ? 'Count the rows. There are ' + factor + ' dots in each row.'
-    : rows + ' × ' + factor + ' = ' + number;
   array.replaceChildren();
-  for (let row = 0; row < rows; row++) {
-    const line = document.createElement('div');
-    line.className = 'array-row';
-    for (let column = 0; column < factor; column++) {
-      const peep = document.createElement('span');
-      peep.className = 'array-dot';
-      line.append(peep);
+  for (let start = 0; start < dotCount; start += factor) {
+    const row = document.createElement('div');
+    row.className = 'array-row';
+    for (let index = start; index < Math.min(start + factor, dotCount); index++) {
+      const dot = document.createElement('span');
+      const leftover = !missingFactor && !correct && index >= comparison - comparison % factor;
+      dot.className = index < comparison ? 'array-dot ' + (leftover ? colour + ' leftover' : colour) : 'array-dot';
+      row.append(dot);
     }
-    array.append(line);
+    array.append(row);
   }
 }
 
-function speak(text) {
-  if (!audioToggle.checked || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+function speak(text, finished) {
+  if (!audioToggle.checked || !window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    finished?.();
+    return;
+  }
   const speech = new window.SpeechSynthesisUtterance(text);
   speech.lang = 'en-GB';
+  speech.onend = finished ?? null;
+  speech.onerror = finished ?? null;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(speech);
 }
@@ -475,9 +778,12 @@ function speakEquation(number, selectedFactor = factor) {
 }
 
 function speakQuestion() {
+  const activeRound = roundId;
   speak(missingFactor
     ? 'What times ' + factor + ' equals ' + question * factor + '?'
-    : 'What is ' + question + ' times ' + factor + '?');
+    : 'What is ' + question + ' times ' + factor + '?', () => {
+    if (activeRound === roundId) recallStart = performance.now();
+  });
 }
 
 function playTone(success, after = () => {}) {
@@ -512,22 +818,35 @@ function finishAnswer() {
   const product = question * factor;
   landing = product;
   tapped.set(lastTap, 'landed');
+  const firstTap = remaining === startingPeeps - 1 && !restarted;
+  const quick = Number.isFinite(recallStart) && performance.now() - recallStart <= recallWindow;
+  const status = firstTap && quick && !helpUsed ? (recall ? 'mastered' : 'ready') : 'practising';
   banked += remaining;
-  if (missedFact) {
-    reviewQueue.push({ fact: [question, factor, missingFactor], due: questionIndex + 4 });
+  if (status === 'practising' && (missedFact || recall)) {
+    const currentFact = [question, factor, missingFactor];
+    const existing = reviewQueue.find(item => factKey(item.fact) === factKey(currentFact));
+    if (existing) existing.due = questionIndex + 4;
+    else reviewQueue.push({ fact: currentFact, due: questionIndex + 4 });
   }
+  const completedAt = Date.now();
+  learning.events.push({
+    id: roundId, fact: [question, factor, missingFactor], status, firstTap, quick, helpUsed,
+    peeps: remaining, round: questionIndex, session: sessionId, completedAt
+  });
+  learning.checkpoint = laterCheckpoint(learning.checkpoint, { ...snapshot(), completedAt });
   saveProgress();
   const answeredFactor = factor;
   const answeredQuestion = questionIndex;
   playTone(true, () => {
-    if (questionIndex === answeredQuestion && landing === product) speakEquation(product, answeredFactor);
+    if (runStage === 'practice' && questionIndex === answeredQuestion && landing === product) speakEquation(product, answeredFactor);
   });
-  draw('You found it! You earned ' + remaining + (remaining === 1 ? ' Peep.' : ' Peeps.'));
+  draw((status === 'mastered' ? 'Fact mastered! ' : 'You found it! ') + 'You earned ' + remaining + (remaining === 1 ? ' Peep.' : ' Peeps.'));
+  recordPracticeRound(remaining, tierIndex);
+  updateProgressDisplay();
 }
 
 function answerMissingFactor(number) {
   if (number === question) {
-    showArray(question * factor);
     finishAnswer();
     return;
   }
@@ -538,9 +857,16 @@ function answerMissingFactor(number) {
 }
 
 function hop(number) {
+  const stage = runStage;
+  checkPracticeEnd();
+  if (stage !== runStage) return;
+  if (runStage !== 'practice') return;
   if (landing === question * factor) return;
   remaining = Math.max(0, remaining - 1);
   lastTap = number;
+  const correctAnswer = number === (missingFactor ? question : question * factor);
+  if (recall && !correctAnswer) helpUsed = true;
+  showArray(number);
   if (missingFactor) {
     answerMissingFactor(number);
     return;
@@ -555,7 +881,6 @@ function hop(number) {
 
   const isAnswer = number === question * factor;
   const withinTable = number <= factor * tableLength;
-  showArray(number);
   if (!isAnswer) speakEquation(number);
 
   const oneHop = Math.abs(number - landing) === factor;
@@ -578,91 +903,657 @@ function hop(number) {
 }
 
 audioToggle.addEventListener('change', () => {
-  if (!audioToggle.checked) window.speechSynthesis?.cancel();
+  if (!audioToggle.checked) {
+    window.speechSynthesis?.cancel();
+    if (!Number.isFinite(recallStart)) recallStart = performance.now();
+  }
 });
 hints.addEventListener('change', () => {
   if (questionIndex < 0) return;
-  if (missingFactor && landing !== question * factor) resetArray();
   updateSquares();
 });
+const syncButton = document.getElementById('connect-progress');
+const syncStatus = document.getElementById('sync-status');
+const configuredSyncEndpoint = document.querySelector('meta[name="peep-hop-sync-url"]').content.trim().replace(/\/$/, '');
+const syncEndpoint = testMode && configuredSyncEndpoint ? configuredSyncEndpoint + '/test' : configuredSyncEndpoint;
+const pairingKey = 'peep-hop-pairing-v1';
+let pairingCode;
+let syncRunning = false;
+let syncAgain = false;
+let syncTimer;
+
+function newId() {
+  const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function mergeLearning(remote) {
+  const local = learning;
+  const events = new Map(local.events.map(event => [event.id, event]));
+  for (const event of remote.events) events.set(event.id, event);
+  learning = {
+    baseline: Math.max(local.baseline, remote.baseline),
+    events: [...events.values()],
+    checkpoint: laterCheckpoint(local.checkpoint, remote.checkpoint)
+  };
+  banked = learning.baseline + learning.events.reduce((total, event) => total + (event.kind === 'run' ? 0 : event.peeps), 0);
+  if (questionIndex < 0 && learning.checkpoint) {
+    const resume = laterCheckpoint(savedProgress, learning.checkpoint);
+    savedProgress = { ...resume, banked };
+    tierIndex = savedProgress.tierIndex;
+    startButton.textContent = 'Continue game';
+  }
+  if (savedProgress || questionIndex >= 0) saveProgress(false);
+  updateProgressDisplay();
+}
+
+async function syncProgress() {
+  if (!pairingCode || !syncEndpoint) return;
+  if (syncRunning) {
+    syncAgain = true;
+    return;
+  }
+  syncRunning = true;
+  try {
+    const headers = { Authorization: 'Bearer ' + pairingCode };
+    const read = await fetch(syncEndpoint, { headers, cache: 'no-store' });
+    if (read.status === 401) {
+      pairingCode = '';
+      try { window.localStorage.removeItem(pairingKey); } catch {}
+      syncButton.textContent = 'Pair this device';
+      syncStatus.textContent = 'Pairing code was not accepted.';
+      return;
+    }
+    if (!read.ok) throw new Error('Read unavailable');
+    const remote = await read.json();
+    const known = new Set(remote.events.map(event => event.id));
+    const pending = learning.events.filter(event => !known.has(event.id)).slice(0, 250);
+    const checkpoint = laterCheckpoint(remote.checkpoint, learning.checkpoint);
+    let merged = remote;
+    const checkpointChanged = checkpoint?.roundId !== remote.checkpoint?.roundId;
+    if (pending.length || learning.baseline > remote.baseline || checkpointChanged) {
+      const write = await fetch(syncEndpoint, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ events: pending, baseline: learning.baseline, checkpoint })
+      });
+      if (!write.ok) throw new Error('Save unavailable');
+      merged = await write.json();
+      if (pending.length === 250) syncAgain = true;
+    }
+    mergeLearning(merged);
+    const uploaded = new Set(merged.events.map(event => event.id));
+    if (learning.events.some(event => !uploaded.has(event.id))) syncAgain = true;
+    syncStatus.textContent = testMode ? 'Test progress synced' : 'Progress synced';
+  } catch {
+    syncStatus.textContent = 'Progress saved here. Sync will retry.';
+  } finally {
+    syncRunning = false;
+    if (syncAgain) {
+      syncAgain = false;
+      queueSync();
+    }
+  }
+}
+
+function queueSync() {
+  if (!pairingCode || !syncEndpoint) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncProgress, 500);
+}
+
+function setupSync() {
+  if (!syncEndpoint) return;
+  try { pairingCode = window.localStorage.getItem(pairingKey); } catch {}
+  syncButton.hidden = false;
+  if (pairingCode) syncButton.textContent = 'Sync progress';
+  syncButton.addEventListener('click', () => {
+    if (!pairingCode) {
+      const entered = window.prompt('Enter the Peep Hop pairing code');
+      if (!entered?.trim()) return;
+      pairingCode = entered.trim();
+      try { window.localStorage.setItem(pairingKey, pairingCode); } catch {}
+      syncButton.textContent = 'Sync progress';
+    }
+    syncProgress();
+  });
+  window.addEventListener('online', queueSync);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) queueSync(); });
+  setInterval(() => { if (!document.hidden) queueSync(); }, 45000);
+  queueSync();
+}
+
 let savedProgress = readProgress();
+const sessionId = newId();
+learning = savedProgress?.learning ?? { baseline: savedProgress?.banked ?? 0, events: [], checkpoint: null };
 if (savedProgress) {
   tierIndex = savedProgress.tierIndex;
   banked = savedProgress.banked;
   startButton.textContent = 'Continue game';
-  resetButton.hidden = false;
 }
-updateProgressDisplay();
-
-function restoreProgress(saved) {
-  ({ questionIndex, pendingQuestions, reviewing } = saved);
-  reviewQueue.push(...saved.reviewQueue);
+function restoreProgress(saved, narrate = true) {
+  ({ tierIndex, questionIndex, pendingQuestions, reviewing, banked } = saved);
+  pendingQuestions = [...pendingQuestions];
+  recall = Boolean(saved.recall);
+  roundId = saved.roundId ?? newId();
+  restarted = false;
+  reviewQueue.splice(0, reviewQueue.length, ...saved.reviewQueue);
   [question, factor, missingFactor] = saved.fact;
   missedFact = false;
   restart();
   if (saved.earned === null) {
-    speakQuestion();
+    if (narrate) speakQuestion();
     return;
   }
   landing = question * factor;
   remaining = saved.earned;
   lastTap = missingFactor ? question : landing;
   tapped.set(lastTap, 'landed');
-  showArray(landing);
+  showArray(lastTap);
   draw('Question complete. Ready for the next one?');
 }
 
-startButton.addEventListener('click', () => {
+const highScoreDisplay = document.getElementById('high-score');
+const runResults = document.getElementById('run-results');
+const runTotal = document.getElementById('run-total');
+const bossChoices = document.getElementById('boss-choices');
+const bossEntry = document.getElementById('boss-entry');
+const bossInput = document.getElementById('boss-input');
+const bossKeypad = document.getElementById('boss-keypad');
+const bossSubmit = document.getElementById('boss-submit');
+const hintControl = document.getElementById('hint-control');
+const game = document.getElementById('game');
+const practiceTime = 120000;
+const bossPeepValue = 5;
+const maxBossSpeedPeeps = 4;
+const bossLimit = 5;
+let runStage = 'idle';
+let runTimer;
+let practiceUntil;
+let runId;
+let practicePeeps;
+let difficultySum;
+let runTallying = false;
+let tallyFrame;
+let celebrationTimer;
+let bossStartedAt;
+let practiceCount;
+let bossFacts;
+let bossIndex;
+let bossScore;
+let bossAnswered;
+let bossUsesKeypad;
+let bossQuestionStartedAt;
+let bossKeypadCount;
+let unlockedBossFacts;
+let newlyUnlockedBossFacts;
+
+function highScore() {
+  return learning.events.reduce((best, event) => event.kind === 'run' ? Math.max(best, event.score) : best, 0);
+}
+
+function checkPracticeEnd() {
+  if (runStage !== 'practice' || Date.now() < practiceUntil) return;
+  if (landing === question * factor) beginBoss();
+  else feedback.textContent = 'Finish this question, then take on the boss.';
+}
+
+function startRun() {
+  cancelAnimationFrame(tallyFrame);
+  clearTimeout(celebrationTimer);
+  fireworks.replaceChildren();
+  masteryProgress.parentElement?.classList.remove('level-up');
+  runTallying = false;
+  updateProgressDisplay();
+  runResults.hidden = true;
+  runStage = 'practice';
+  runId = newId();
+  practiceCount = 0;
+  practicePeeps = 0;
+  difficultySum = 0;
+  bossScore = 0;
+  next.textContent = 'Next question ➜';
+  const startTime = Date.now();
+  practiceUntil = startTime + practiceTime;
+  game.classList.add('is-playing');
   startButton.hidden = true;
+  howToPlay.hidden = true;
+  hintControl.hidden = false;
+  bossLabel.hidden = true;
+  bossChoices.hidden = true;
+  bossEntry.hidden = true;
   playArea.hidden = false;
-  resetButton.hidden = false;
-  document.getElementById('game').classList.add('is-playing');
+
   if (savedProgress) {
-    restoreProgress(savedProgress);
+    const saved = savedProgress;
     savedProgress = null;
+    if (saved.earned === null && (saved.fact[0] === 1 || saved.fact[1] === 1)) {
+      restoreProgress(saved, false);
+      if (chooseQuestion()) speakQuestion();
+    } else {
+      restoreProgress(saved);
+    }
+  } else if (questionIndex < 0 || landing === question * factor) {
+    if (chooseQuestion()) speakQuestion();
   } else {
-    chooseQuestion();
+    restarted = restarted || lastTap !== null || helpUsed;
+    restart(remaining);
     speakQuestion();
   }
-  if (next.hidden) squares[0].focus();
-  else next.focus();
+
+  runTimer = setTimeout(checkPracticeEnd, practiceTime);
+  if (playArea.hidden) {
+    beginBoss();
+  } else {
+    focusEquation();
+  }
+}
+
+function recordPracticeRound(peeps, tier) {
+  practiceCount++;
+  practicePeeps += peeps;
+  difficultySum += 1 + tier * .5;
+  if (Date.now() >= practiceUntil) beginBoss();
+}
+
+function beginBoss() {
+  if (runStage !== 'practice') return;
+  runStage = 'boss';
+  clearTimeout(runTimer);
+  bossStartedAt = Date.now();
+  unlockedBossFacts = new Set(learning.events.flatMap(event => event.keypadFacts ?? []).map(factKey));
+  newlyUnlockedBossFacts = [];
+  bossKeypadCount = 0;
+  bossIndex = 0;
+  bossScore = 0;
+  help.hidden = true;
+  restartButton.hidden = true;
+  hintControl.hidden = true;
+  bossLabel.hidden = false;
+  const pool = questionSets.slice(0, Math.max(0, tierIndex) + 1).flat().filter(fact => !fact[2]);
+  const recent = new Set(learning.events.filter(event => event.fact).slice(-12).map(event => factKey(event.fact)));
+  const ranked = pool.map(fact => ({ fact, priority: Number(recent.has(factKey(fact))) + Math.random() }));
+  ranked.sort((a, b) => b.priority - a.priority);
+  bossFacts = ranked.slice(0, bossLimit).map(item => item.fact);
+  const usesKeypad = fact => unlockedBossFacts.has(factKey(fact));
+  const firstUsesKeypad = usesKeypad(bossFacts[0]);
+  if (bossFacts.every(fact => usesKeypad(fact) === firstUsesKeypad)) {
+    const otherFormat = ranked.find(item => usesKeypad(item.fact) !== firstUsesKeypad);
+    if (otherFormat) bossFacts[bossFacts.length - 1] = otherFormat.fact;
+  }
+
+  showBossQuestion();
+}
+
+function showBossQuestion() {
+  const fact = bossFacts[bossIndex];
+  const [groups, size] = fact;
+  bossUsesKeypad = unlockedBossFacts.has(factKey(fact));
+  if (bossUsesKeypad) bossKeypadCount++;
+  bossAnswered = false;
+  bossQuestionStartedAt = performance.now();
+  next.textContent = 'Next question ➜';
+  showEquation(groups + ' × ' + size + ' = ?');
+  feedback.classList.remove('complete');
+  feedback.textContent = bossUsesKeypad ? 'Enter your answer.' : 'Choose the correct answer.';
+  next.disabled = true;
+  playArea.hidden = true;
+  bossChoices.hidden = bossUsesKeypad;
+  bossChoices.replaceChildren();
+  updateSquares();
+  bossEntry.hidden = !bossUsesKeypad;
+  if (bossUsesKeypad) {
+    bossInput.value = '';
+    bossInput.classList.remove('boss-correct', 'boss-wrong');
+    for (const button of bossKeypad.children) button.disabled = false;
+    bossSubmit.disabled = true;
+  } else {
+    const answer = groups * size;
+    const options = new Set([answer]);
+    const distractors = [answer - size, answer + size, answer - groups, answer + groups,
+      answer - 1, answer + 1, answer + 2];
+    for (const value of distractors) {
+      if (value > 0 && value <= gridLength) options.add(value);
+      if (options.size === 4) break;
+    }
+    for (const value of [...options].sort((a, b) => a - b)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = value;
+      button.addEventListener('click', () => answerBoss(value));
+      bossChoices.append(button);
+    }
+  }
+  focusEquation();
+  speak('What is ' + groups + ' times ' + size + '?', () => {
+    if (runStage === 'boss' && !bossAnswered && bossFacts[bossIndex] === fact) {
+      bossQuestionStartedAt = performance.now();
+    }
+  });
+}
+
+function keypadIsActive() {
+  return runStage === 'boss' && bossUsesKeypad && !bossAnswered;
+}
+
+function editBossAnswer(key) {
+  if (!keypadIsActive()) return;
+  if (key === 'Backspace') bossInput.value = bossInput.value.slice(0, -1);
+  else if (bossInput.value.length < 3) bossInput.value += key;
+  bossSubmit.disabled = !bossInput.value;
+}
+
+bossKeypad.addEventListener('click', event => {
+  const digit = event.target.closest('[data-digit]')?.dataset.digit;
+  if (digit !== undefined) editBossAnswer(digit);
+});
+document.getElementById('boss-delete').addEventListener('click', () => editBossAnswer('Backspace'));
+bossEntry.addEventListener('submit', event => {
+  event.preventDefault();
+  if (keypadIsActive() && bossInput.value) answerBoss(Number(bossInput.value));
 });
 
-resetButton.addEventListener('click', () => {
-  if (!window.confirm('Reset to difficulty 1 and clear all collected Peeps?')) return;
+function handleBossKey(event) {
+  if (!keypadIsActive() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (/^[0-9]$/.test(event.key) || event.key === 'Backspace') {
+    event.preventDefault();
+    editBossAnswer(event.key);
+  } else if (event.key === 'Enter' && !event.target.closest?.('#boss-keypad button')) {
+    event.preventDefault();
+    if (bossInput.value) answerBoss(Number(bossInput.value));
+  }
+}
+
+function answerBoss(value) {
+  if (runStage !== 'boss' || bossAnswered) return;
+  bossAnswered = true;
+  const fact = bossFacts[bossIndex];
+  const [groups, size] = fact;
+  const answer = groups * size;
+  const correct = value === answer;
+  if (correct) bossScore++;
+  const unlocked = correct && !bossUsesKeypad &&
+    performance.now() - bossQuestionStartedAt <= recallWindow;
+  if (unlocked) newlyUnlockedBossFacts.push(fact);
+  if (bossUsesKeypad) {
+    bossInput.classList.toggle('boss-correct', correct);
+    bossInput.classList.toggle('boss-wrong', !correct);
+    for (const button of bossKeypad.children) button.disabled = true;
+  }
+  for (const button of bossChoices.children) {
+    const choice = Number(button.textContent);
+    button.disabled = true;
+    button.classList.toggle('boss-selected', choice === value);
+    button.classList.toggle('boss-correct', choice === answer);
+    button.classList.toggle('boss-wrong', choice === value && !correct);
+    if (choice === value || choice === answer) {
+      const description = choice === answer
+        ? (correct ? 'selected, correct answer' : 'correct answer') : 'selected, incorrect';
+      button.setAttribute('aria-label', choice + ', ' + description);
+    }
+  }
+  const last = bossIndex === bossFacts.length - 1;
+  if (last) bossFinishedAt = Date.now();
+  playTone(correct);
+  feedback.classList.toggle('complete', correct);
+  feedback.textContent = (correct ? 'Correct! ' : 'Good try. ') + groups + ' × ' + size + ' = ' + answer + '.'
+    + (unlocked ? ' Keypad unlocked for this fact.' : '');
+  next.textContent = last ? 'See results ➜' : 'Next question ➜';
+  next.disabled = false;
+  updateProgressDisplay();
+  next.focus();
+}
+
+function finishRun(result) {
+  runStage = 'summary';
+  window.speechSynthesis?.cancel();
+  game.classList.remove('is-playing');
+  playArea.hidden = true;
+  bossChoices.hidden = true;
+  bossEntry.hidden = true;
+  bossLabel.hidden = true;
+  hintControl.hidden = false;
+  next.disabled = true;
+  restartButton.hidden = true;
+  help.hidden = true;
+  startButton.textContent = 'Start another session';
+  startButton.hidden = false;
+  prompt.textContent = 'Session complete';
+  feedback.classList.add('complete');
+  const practice = practiceScore();
+  const bossPeeps = bossScore * bossPeepValue;
+  const bossSeconds = Math.max(0, (bossFinishedAt - bossStartedAt) / 1000);
+  const speedTarget = 20 + bossKeypadCount * 2;
+  const speedPeeps = bossScore >= 4
+    ? Math.max(0, maxBossSpeedPeeps - Math.ceil(Math.max(0, bossSeconds - speedTarget) / 5))
+    : 0;
+  const score = practice.total + bossPeeps + speedPeeps;
+  const newBest = score > highScore();
+  learning.events.push({
+    kind: 'run', id: runId, score, completedAt: Date.now(), keypadFacts: newlyUnlockedBossFacts
+  });
+  runTallying = true;
+  saveProgress();
+  runResults.hidden = false;
+  document.getElementById('run-practice-label').textContent = 'Practice Peeps · ' + practiceCount + ' sums';
+  document.getElementById('run-practice').textContent = practicePeeps;
+  document.getElementById('run-factor').textContent = '×' + practice.multiplier;
+  document.getElementById('run-boss-label').textContent = 'Boss bonus · ' + bossScore + ' correct';
+  document.getElementById('run-boss').textContent = '+' + bossPeeps + ' Peeps';
+  document.getElementById('run-speed-label').textContent = 'Boss speed bonus · ' + Math.round(bossSeconds) + 's';
+  document.getElementById('run-speed').textContent = '+' + speedPeeps + ' Peeps';
+  document.getElementById('run-mastered').textContent = countMastered() + ' / ' + multiplicationFacts.size;
+  feedback.textContent = result ? result + ' ' : '';
+  tallyScore(score, newBest);
+  startButton.focus();
+}
+
+function tallyScore(score, newBest) {
+  const finish = () => {
+    runTotal.textContent = score;
+    currentScoreDisplay.textContent = score;
+    if (newBest) feedback.textContent += 'New high score! ';
+    feedback.textContent += score + ' Peeps total.';
+    highScoreDisplay.textContent = highScore();
+    celebrateResults(newBest);
+  };
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !score) {
+    finish();
+    return;
+  }
+  const started = performance.now();
+  runTotal.textContent = '0';
+  function animate(now) {
+    const fraction = Math.min(1, (now - started) / 950);
+    if (fraction === 1) finish();
+    else {
+      runTotal.textContent = Math.floor(score * fraction);
+      tallyFrame = requestAnimationFrame(animate);
+    }
+  }
+  tallyFrame = requestAnimationFrame(animate);
+}
+
+function celebrateResults(newBest) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (newBest) playCelebrationAudio(true);
+  if (newBest && !reduced) {
+    const colours = ['#ffd876', '#ff83be', '#92edff', '#9bffc3', '#c6a6ff'];
+    for (const [index, [x, y]] of [[25, 37], [70, 30], [52, 54]].entries()) {
+      for (let ray = 0; ray < 18; ray++) {
+        const spark = document.createElement('span');
+        const angle = ray * Math.PI / 9;
+        const radius = 45 + (ray % 3) * 24;
+        for (const [key, value] of Object.entries({
+          x: x + '%', y: y + '%', dx: Math.cos(angle) * radius + 'px',
+          dy: Math.sin(angle) * radius + 'px', delay: index * .23 + 's', colour: colours[ray % colours.length]
+        })) spark.style.setProperty('--' + key, value);
+        fireworks.append(spark);
+      }
+    }
+  }
+
+  function updateMastery() {
+    fireworks.replaceChildren();
+    const from = Number(masteryProgress.value);
+    const to = countMastered();
+    const finish = () => {
+      masteryProgress.parentElement?.classList.remove('level-up');
+      runTallying = false;
+      updateProgressDisplay();
+    };
+    if (to <= from) {
+      finish();
+      return;
+    }
+    playCelebrationAudio(false);
+    if (reduced) {
+      finish();
+      return;
+    }
+    masteryProgress.parentElement?.classList.add('level-up');
+    const started = performance.now();
+    function fill(now) {
+      const part = Math.min(1, (now - started) / 850);
+      masteryProgress.value = from + (to - from) * (1 - (1 - part) ** 2);
+      if (part < 1) tallyFrame = requestAnimationFrame(fill);
+      else finish();
+    }
+    tallyFrame = requestAnimationFrame(fill);
+  }
+
+  if (newBest && !reduced) celebrationTimer = setTimeout(updateMastery, 1500);
+  else updateMastery();
+}
+
+function playCelebrationAudio(victory) {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!audioToggle.checked || !Audio) return;
   try {
-    window.localStorage.removeItem(progressKey);
+    audioContext ??= new Audio();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    const now = audioContext.currentTime;
+    function note(type, frequency, start, length, level, endFrequency = frequency) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.frequency.exponentialRampToValueAtTime(endFrequency, start + length);
+      gain.gain.setValueAtTime(.001, start);
+      gain.gain.exponentialRampToValueAtTime(level, start + .035);
+      gain.gain.exponentialRampToValueAtTime(.001, start + length);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + length);
+    }
+    if (!victory) {
+      note('sawtooth', 95, now, .76, .045, 480);
+      note('triangle', 190, now, .76, .06, 960);
+      return;
+    }
+    [392, 523.25, 659.25, 783.99].forEach((frequency, index) => {
+      const start = now + index * .14;
+      note('sawtooth', frequency, start, .17 + index * .03, .055);
+      note('triangle', frequency * 2, start, .16, .026);
+    });
+    const cheer = audioContext.createBuffer(1, Math.floor(audioContext.sampleRate * .86), audioContext.sampleRate);
+    const samples = cheer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / audioContext.sampleRate;
+      const crowd = .45 + .24 * Math.sin(t * 74) + .21 * Math.sin(t * 111);
+      samples[i] = (Math.random() * 2 - 1) * crowd;
+    }
+    const crowd = audioContext.createBufferSource();
+    const band = audioContext.createBiquadFilter();
+    const volume = audioContext.createGain();
+    crowd.buffer = cheer;
+    band.type = 'bandpass';
+    band.frequency.value = 1350;
+    band.Q.value = .55;
+    const start = now + .46;
+    volume.gain.setValueAtTime(.001, start);
+    volume.gain.exponentialRampToValueAtTime(.18, start + .13);
+    volume.gain.exponentialRampToValueAtTime(.001, start + .85);
+    crowd.connect(band).connect(volume).connect(audioContext.destination);
+    crowd.start(start);
+    for (const [index, pitch] of [310, 450, 590].entries()) {
+      note('triangle', pitch, start + index * .09, .33, .022, pitch * 1.55);
+    }
   } catch {
-    // Reset in-memory progress even if browser storage is unavailable.
+    // The visual celebration still works without audio.
   }
-  savedProgress = null;
-  tierIndex = -1;
-  questionIndex = -1;
-  pendingQuestions = [];
-  reviewQueue.length = 0;
-  reviewing = false;
-  banked = 0;
-  factor = undefined;
-  if (playArea.hidden) {
-    startButton.textContent = 'Start game';
-    resetButton.hidden = true;
-    updateProgressDisplay();
-    startButton.focus();
-  } else {
-    chooseQuestion();
-    speakQuestion();
-    squares[0].focus();
-  }
+}
+
+updateProgressDisplay();
+setupSync();
+startButton.addEventListener('click', startRun);
+
+help.addEventListener('click', () => {
+  checkPracticeEnd();
+  if (runStage !== 'practice') return;
+  helpUsed = true;
+  showArray();
+  draw('Use the array or the highlighted multiples.');
 });
 restartButton.addEventListener('click', () => {
-  restart();
+  checkPracticeEnd();
+  if (runStage !== 'practice') return;
+  restarted = true;
+  restart(remaining);
   speakQuestion();
 });
-next.addEventListener('click', () => {
-  chooseQuestion();
-  speakQuestion();
-  squares[0].focus();
-});
+function advanceQuestion() {
+  const stage = runStage;
+  checkPracticeEnd();
+  if (stage !== runStage) return;
+  if (next.disabled) return;
+  if (runStage === 'boss' && bossAnswered) {
+    if (bossIndex === bossFacts.length - 1) finishRun(feedback.textContent);
+    else {
+      bossIndex++;
+      showBossQuestion();
+    }
+    return;
+  }
+  if (runStage !== 'practice') return;
+  const checkpoint = learning.checkpoint;
+  if (checkpoint && checkpoint.questionIndex > questionIndex) restoreProgress({ ...checkpoint, banked }, false);
+  if (chooseQuestion()) {
+    speakQuestion();
+    focusEquation();
+  } else {
+    beginBoss();
+  }
+}
+next.addEventListener('click', advanceQuestion);
+let consumeSpaceRelease = false;
+
+const isSpace = event => event.code === 'Space' || event.key === ' ' || event.key === 'Spacebar';
+
+document.addEventListener('keydown', event => {
+  if (!isSpace(event)) {
+    handleBossKey(event);
+    return;
+  }
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented ||
+    event.target.closest?.('textarea, select, [contenteditable], input:not([readonly])')) return;
+  const onAnswer = event.target.closest?.('#grid button, #boss-choices button, #boss-keypad button');
+  if (next.disabled && !onAnswer && !consumeSpaceRelease) return;
+  event.preventDefault();
+  event.stopPropagation?.();
+  consumeSpaceRelease = true;
+  if (!event.repeat && !next.disabled) {
+    focusEquation();
+    advanceQuestion();
+  }
+}, true);
+
+document.addEventListener('keyup', event => {
+  if (!isSpace(event) || !consumeSpaceRelease) return;
+  event.preventDefault();
+  event.stopPropagation?.();
+  consumeSpaceRelease = false;
+}, true);
 </script>
 </body>
 </html>
