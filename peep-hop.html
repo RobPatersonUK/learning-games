@@ -1422,7 +1422,8 @@ function celebrateResults(newBest) {
     tallyFrame = requestAnimationFrame(fill);
   }
 
-  if (newBest && !reduced) celebrationTimer = setTimeout(updateMastery, 1500);
+  const victorySoundEnabled = audioToggle.checked && (window.AudioContext || window.webkitAudioContext);
+  if (newBest && (!reduced || victorySoundEnabled)) celebrationTimer = setTimeout(updateMastery, 1500);
   else updateMastery();
 }
 
