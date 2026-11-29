@@ -51,9 +51,20 @@ button, select {
 :focus-visible { outline: 3px solid #ffe17c; outline-offset: 2px; }
 button:active { transform: scale(.98); }
 .pill { padding: 4px 9px; border-radius: 20px; background: #48416b; }
-.run-results { display: grid; gap: 10px; align-content: start; font-variant-numeric: tabular-nums; }
-.run-results dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; margin: 0; max-width: 32rem; }
+.run-results {
+  display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr);
+  gap: 14px 22px; align-items: end; font-variant-numeric: tabular-nums;
+}
+.run-results dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; margin: 0; }
 .run-results dt, .run-results dd { margin: 0; }
+.run-results dd { text-align: right; }
+.mastery-gain { color: #8effbb; font-weight: 750; white-space: nowrap; }
+.peep-pile {
+  display: block; width: 100%; height: auto; aspect-ratio: 520 / 315;
+  border: 1px solid #514977; border-radius: 12px;
+  background: radial-gradient(ellipse at 70% 90%, #393055, #191833 70%);
+}
+@media (max-width: 620px) { .run-results { grid-template-columns: minmax(0, 1fr); } }
 .fireworks { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
 .fireworks span {
   position: absolute; left: var(--x); top: var(--y); width: .42rem; height: .42rem;
@@ -232,6 +243,9 @@ button:active { transform: scale(.98); }
   touch-action: manipulation;
 }
 .square:focus-visible { z-index: 1; }
+.product-question .square.prime:not(.hinted):not(.tapped) {
+  color: #9591b1; background: #1c1b33; border-color: #403b60;
+}
 
 .square.tapped { background: #34334f; border-color: #77739e; }
 .square.found { background: #254236; border-color: #578f74; }
@@ -340,6 +354,7 @@ button:active { transform: scale(.98); }
       <h2 id="how-to-title">How to play</h2>
       <ul>
         <li>Tap the answer on the number grid. Each try costs a Peep. Any Peeps left when you solve it go towards your score.</li>
+        <li>Prime numbers, like 7, can only be made by multiplying 1 by the number itself. Most prime squares are dimmed when you’re finding a product.</li>
         <li>At the end of the round, you’ll take on the boss.</li>
         <li>After a correct answer, tap <strong>Next question</strong>. On Mac, you can also press <strong>Space</strong>.</li>
       </ul>
@@ -359,6 +374,7 @@ button:active { transform: scale(.98); }
         <dt>Level 3</dt><dd id="run-level-3"></dd>
         <dt>Level 4</dt><dd id="run-level-4"></dd>
       </dl>
+      <canvas class="peep-pile" id="peep-pile" width="520" height="315" aria-hidden="true"></canvas>
     </section>
     <form class="boss-entry" id="boss-entry" hidden>
       <label for="boss-input">Your answer</label>
@@ -475,9 +491,17 @@ let banked = 0;
 let audioContext;
 let keyboardSquare = 1;
 
+function isPrime(number) {
+  if (number < 2) return false;
+  for (let divisor = 2; divisor * divisor <= number; divisor++) {
+    if (number % divisor === 0) return false;
+  }
+  return true;
+}
+
 for (let number = 1; number <= gridLength; number++) {
   const square = document.createElement('button');
-  square.className = 'square';
+  square.className = isPrime(number) ? 'square prime' : 'square';
   square.type = 'button';
   const label = document.createElement('span');
   label.className = 'square-number';
@@ -515,6 +539,7 @@ grid.addEventListener('keydown', event => {
 });
 
 function updateSquares() {
+  grid.classList.toggle('product-question', !missingFactor);
   squares.forEach((square, index) => {
     const number = index + 1;
     const hinted = runStage !== 'boss' && (!recall || helpUsed) && !missingFactor && anchors.has(number / factor);
@@ -566,13 +591,13 @@ function draw(message) {
   updateSquares();
 }
 
-function masteryCounts() {
+function masteryCounts(events = learning.events) {
   const levels = new Map();
   function credit(fact, level) {
     const key = factKey(fact);
     if (multiplicationFacts.has(key)) levels.set(key, Math.max(levels.get(key) ?? 0, level));
   }
-  for (const event of learning.events) {
+  for (const event of events) {
     if (event.fact && event.status !== 'practising') credit(event.fact, isRecalled(event) ? 2 : 1);
     for (const fact of event.keypadFacts ?? []) credit(fact, 3);
     for (const fact of event.masteredFacts ?? []) credit(fact, 4);
@@ -589,8 +614,9 @@ function isRecalled(event) {
 }
 
 function practiceScore() {
-  const multiplier = practiceCount ? Number((difficultySum / practiceCount).toFixed(2)) : 1;
-  return { multiplier, total: Math.round((practicePeeps ?? 0) * multiplier) };
+  // Measure the multiplier in twentieths so both rounding steps stay exact.
+  const steps = practiceCount ? Math.round(20 + 5 * practiceTierSum / practiceCount) : 20;
+  return { multiplier: steps / 20, total: Math.round((practicePeeps ?? 0) * steps / 20) };
 }
 
 function updateProgressDisplay() {
@@ -886,6 +912,7 @@ function finishAnswer() {
     else reviewQueue.push({ fact: currentFact, due: questionIndex + 4 });
   }
   const completedAt = Date.now();
+  runEventIds.add(roundId);
   learning.events.push({
     id: roundId, fact: [question, factor, missingFactor], status, firstTap, quick, helpUsed,
     peeps: remaining, round: questionIndex, session: sessionId, completedAt
@@ -1103,6 +1130,7 @@ function restoreProgress(saved, narrate = true) {
 const highScoreDisplay = document.getElementById('high-score');
 const runResults = document.getElementById('run-results');
 const runTotal = document.getElementById('run-total');
+const peepPile = document.getElementById('peep-pile');
 const bossChoices = document.getElementById('boss-choices');
 const bossEntry = document.getElementById('boss-entry');
 const bossInput = document.getElementById('boss-input');
@@ -1118,7 +1146,8 @@ let runTimer;
 let practiceUntil;
 let runId;
 let practicePeeps;
-let difficultySum;
+let practiceTierSum;
+let runEventIds;
 let runTallying = false;
 let tallyFrame;
 let celebrationTimer;
@@ -1159,9 +1188,10 @@ function startRun() {
   runResults.hidden = true;
   runStage = 'practice';
   runId = newId();
+  runEventIds = new Set([runId]);
   practiceCount = 0;
   practicePeeps = 0;
-  difficultySum = 0;
+  practiceTierSum = 0;
   bossScore = 0;
   next.textContent = 'Next question ➜';
   const startTime = Date.now();
@@ -1202,7 +1232,7 @@ function startRun() {
 function recordPracticeRound(peeps, tier) {
   practiceCount++;
   practicePeeps += peeps;
-  difficultySum += 1 + tier * .5;
+  practiceTierSum += tier;
   if (Date.now() >= practiceUntil) beginBoss();
 }
 
@@ -1399,8 +1429,17 @@ function finishRun() {
   document.getElementById('run-boss').textContent = '+' + bossPeeps + ' Peeps';
   document.getElementById('run-speed-label').textContent = 'Boss speed bonus · ' + Math.round(bossSeconds) + 's';
   document.getElementById('run-speed').textContent = '+' + speedPeeps + ' Peeps';
+  const previousMastery = masteryCounts(learning.events.filter(event => !runEventIds.has(event.id)));
   masteryCounts().forEach((count, index) => {
-    document.getElementById('run-level-' + (index + 1)).textContent = count + ' / ' + multiplicationFacts.size;
+    const result = document.getElementById('run-level-' + (index + 1));
+    result.textContent = count + ' / ' + multiplicationFacts.size;
+    const gained = count - previousMastery[index];
+    if (gained > 0) {
+      const gain = document.createElement('span');
+      gain.className = 'mastery-gain';
+      gain.textContent = ' (+' + gained + ')';
+      result.append(gain);
+    }
   });
   focusEquation();
   tallyScore(score, newBest);
@@ -1410,6 +1449,37 @@ function finishRun() {
   }, 3000);
 }
 
+function peepPileSprites() {
+  const colours = [
+    ['#fff3a0', '#e8a831'], ['#ffb6d6', '#d65d9c'], ['#c2efff', '#5d9edd'],
+    ['#c1ffce', '#53b985'], ['#e2c0ff', '#9d71d8'], ['#ffd1a8', '#e58454']
+  ];
+  return colours.map(([light, shade]) => {
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 64;
+    const ctx = sprite.getContext('2d');
+    function oval(x, y, width, height, angle = 0) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, width, height, angle, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    const colour = ctx.createLinearGradient(0, 13, 0, 52);
+    colour.addColorStop(0, light);
+    colour.addColorStop(1, shade);
+    ctx.fillStyle = shade;
+    oval(54, 28, 8, 4, .14);
+    ctx.fillStyle = colour;
+    oval(28, 39, 24, 13, -.09);
+    oval(43, 27, 13, 15, .14);
+    ctx.fillStyle = '#fff7df60';
+    oval(38, 20, 5, 2, -.6);
+    oval(23, 35, 9, 3, -.12);
+    ctx.fillStyle = '#412540';
+    oval(48, 24, 2.2, 2.2);
+    return sprite;
+  });
+}
+
 function tallyScore(score, newBest) {
   const finish = () => {
     runTotal.textContent = score;
@@ -1417,19 +1487,161 @@ function tallyScore(score, newBest) {
     highScoreDisplay.textContent = highScore();
     celebrateResults(newBest);
   };
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !score) {
+  const ctx = peepPile.getContext('2d');
+  if (!ctx || !score) {
+    ctx?.clearRect(0, 0, peepPile.width, peepPile.height);
     finish();
     return;
   }
+  const { width, height } = peepPile;
+  const floor = height - 12;
+  const radius = Math.min(16, 150 / Math.sqrt(score));
+  // Soft marshmallow edges overlap slightly so the pile packs more closely.
+  const diameter = radius * 1.8;
+  const sprites = peepPileSprites();
+  const peeps = [];
+
+  function drawPile() {
+    ctx.clearRect(0, 0, width, height);
+    ctx.strokeStyle = '#9b87bb65';
+    ctx.beginPath();
+    ctx.moveTo(10, floor + 2);
+    ctx.lineTo(width - 10, floor + 2);
+    ctx.stroke();
+    const size = radius * 2.55;
+    for (const peep of peeps) {
+      ctx.save();
+      ctx.translate(peep.x, peep.y);
+      ctx.rotate(peep.angle);
+      ctx.drawImage(sprites[peep.colour], -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  }
+
+  function showStillPile() {
+    peeps.length = 0;
+    const base = Math.ceil(Math.sqrt(score * 1.65));
+    for (let row = 0; peeps.length < score; row++) {
+      const rowLength = Math.min(score - peeps.length, Math.max(Math.ceil(base / 2), base - row));
+      for (let column = 0; column < rowLength; column++) {
+        peeps.push({
+          x: width * .56 + (column - (rowLength - 1) / 2) * diameter * .96,
+          y: floor - radius - row * diameter * .80,
+          angle: (Math.random() - .5) * .6,
+          colour: Math.floor(Math.random() * sprites.length)
+        });
+      }
+    }
+    drawPile();
+    finish();
+  }
+
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    showStillPile();
+    return;
+  }
+
+  const timeStep = 1 / 120;
+  const pourTime = 1.4;
+  const endTime = 2.85;
+  const gridStride = Math.ceil(width / diameter) + 2;
+  let elapsed = 0;
+
+  function keepInTray(peep) {
+    const minX = radius + 8;
+    const maxX = width - minX;
+    if (peep.x < minX || peep.x > maxX) {
+      peep.x = Math.max(minX, Math.min(maxX, peep.x));
+      peep.vx *= -.25;
+    }
+    if (peep.y > floor - radius) {
+      peep.y = floor - radius;
+      if (peep.vy > 0) peep.vy = peep.vy > 80 ? -peep.vy * .24 : 0;
+      peep.vx *= .77;
+      peep.spin *= .82;
+    }
+  }
+
+  function separatePeeps() {
+    const bins = new Map();
+    for (const peep of peeps) {
+      const column = Math.floor(peep.x / diameter);
+      const row = Math.floor(peep.y / diameter);
+      const cell = column + row * gridStride;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          for (const other of bins.get(cell + dx + dy * gridStride) ?? []) {
+            const gapX = other.x - peep.x;
+            const gapY = other.y - peep.y;
+            const distance = Math.hypot(gapX, gapY);
+            if (!distance || distance >= diameter) continue;
+            const nx = gapX / distance;
+            const ny = gapY / distance;
+            const overlap = (diameter - distance) * .49;
+            peep.x -= nx * overlap;
+            peep.y -= ny * overlap;
+            other.x += nx * overlap;
+            other.y += ny * overlap;
+            const closing = (peep.vx - other.vx) * nx + (peep.vy - other.vy) * ny;
+            if (closing > 0) {
+              const impulse = closing * (closing > 85 ? .61 : .5);
+              peep.vx -= nx * impulse;
+              peep.vy -= ny * impulse;
+              other.vx += nx * impulse;
+              other.vy += ny * impulse;
+            }
+          }
+        }
+      }
+      if (!bins.has(cell)) bins.set(cell, []);
+      bins.get(cell).push(peep);
+    }
+    peeps.forEach(keepInTray);
+  }
+
+  function step() {
+    const released = Math.min(score, Math.floor(elapsed / pourTime * score));
+    while (peeps.length < released) {
+      peeps.push({
+        x: width * .76 + (Math.random() - .5) * width * .17,
+        y: radius + Math.random() * 18,
+        vx: -65 + (Math.random() - .5) * 160,
+        vy: 90 + Math.random() * 105,
+        angle: (Math.random() - .5) * 1.1,
+        spin: (Math.random() - .5) * 6,
+        colour: Math.floor(Math.random() * sprites.length)
+      });
+    }
+    for (const peep of peeps) {
+      peep.vy += 1450 * timeStep;
+      peep.x += peep.vx * timeStep;
+      peep.y += peep.vy * timeStep;
+      peep.angle += peep.spin * timeStep;
+      peep.vx *= .994;
+      peep.spin *= .992;
+    }
+    separatePeeps();
+    separatePeeps();
+  }
+
   const started = performance.now();
   runTotal.textContent = '0';
+  drawPile();
   function animate(now) {
-    const fraction = Math.min(1, (now - started) / 950);
-    if (fraction === 1) finish();
-    else {
-      runTotal.textContent = Math.floor(score * fraction);
-      tallyFrame = requestAnimationFrame(animate);
+    const duration = (now - started) / 1000;
+    if (duration > endTime + .6 && elapsed < endTime - .25) {
+      showStillPile();
+      return;
     }
+    const target = Math.min(endTime, duration, elapsed + .08);
+    while (elapsed < target) {
+      elapsed += timeStep;
+      step();
+    }
+    drawPile();
+    runTotal.textContent = peeps.length;
+    if (elapsed >= endTime) finish();
+    else tallyFrame = requestAnimationFrame(animate);
   }
   tallyFrame = requestAnimationFrame(animate);
 }
