@@ -37,14 +37,18 @@ function cleanEvent(item) {
   if (item?.kind === 'run') {
     if (!isId(item.id) || !nonnegative(item.score) || item.score > 10000000 ||
       !nonnegative(item.completedAt) || item.completedAt > Date.now() + 300000) return null;
-    const { id, kind, score, completedAt, keypadFacts } = item;
-    if (keypadFacts === undefined) return { id, kind, score, completedAt };
-    if (!Array.isArray(keypadFacts) || keypadFacts.length > 5 ||
-      !keypadFacts.every(fact => isFact(fact) && fact[0] > 1 && fact[1] > 1 && !fact[2])) return null;
-    return { id, kind, score, completedAt, keypadFacts };
+    const { id, kind, score, completedAt, keypadFacts, masteredFacts } = item;
+    const result = { id, kind, score, completedAt };
+    for (const [field, facts] of Object.entries({ keypadFacts, masteredFacts })) {
+      if (facts === undefined) continue;
+      if (!Array.isArray(facts) || facts.length > 5 ||
+        !facts.every(fact => isFact(fact) && fact[0] > 1 && fact[1] > 1 && !fact[2])) return null;
+      result[field] = facts;
+    }
+    return result;
   }
   if (!item || !isId(item.id) || !isId(item.session) || !isFact(item.fact) ||
-    !['practising', 'ready', 'mastered'].includes(item.status) ||
+    !['practising', 'ready', 'recalled', 'mastered'].includes(item.status) ||
     ![item.firstTap, item.quick, item.helpUsed].every(value => typeof value === 'boolean') ||
     !nonnegative(item.peeps) || item.peeps > 9 || !nonnegative(item.round) ||
     !nonnegative(item.completedAt) || item.completedAt > Date.now() + 300000) return null;
