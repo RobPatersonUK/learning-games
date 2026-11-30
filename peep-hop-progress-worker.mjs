@@ -39,9 +39,9 @@ function cleanEvent(item) {
       !nonnegative(item.completedAt) || item.completedAt > Date.now() + 300000) return null;
     const { id, kind, score, completedAt, keypadFacts, masteredFacts } = item;
     const result = { id, kind, score, completedAt };
-    for (const [field, facts] of Object.entries({ keypadFacts, masteredFacts })) {
+    for (const [field, facts, limit] of [['keypadFacts', keypadFacts, 6], ['masteredFacts', masteredFacts, 8]]) {
       if (facts === undefined) continue;
-      if (!Array.isArray(facts) || facts.length > 5 ||
+      if (!Array.isArray(facts) || facts.length > limit ||
         !facts.every(fact => isFact(fact) && fact[0] > 1 && fact[1] > 1 && !fact[2])) return null;
       result[field] = facts;
     }
