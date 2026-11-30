@@ -620,7 +620,7 @@ function practiceScore() {
 }
 
 function updateProgressDisplay() {
-  if (runStage !== 'summary') currentScoreDisplay.textContent = practiceScore().total + (bossScore ?? 0) * bossPeepValue;
+  if (runStage !== 'summary') currentScoreDisplay.textContent = practiceScore().total + bossPeepsEarned();
   if (runStage === 'practice' || runStage === 'boss' || runTallying) return;
   highScoreDisplay.textContent = highScore();
   masteryCounts().forEach((count, index) => {
@@ -1138,9 +1138,10 @@ const bossKeypad = document.getElementById('boss-keypad');
 const bossSubmit = document.getElementById('boss-submit');
 const game = document.getElementById('game');
 const practiceTime = testMode ? 30000 : 120000;
-const bossPeepValue = 5;
+const maxBossPeeps = 25;
 const maxBossSpeedPeeps = 4;
-const bossLimit = 5;
+const bossLimit = 6;
+const masteryChallengeLimit = 2;
 let runStage = 'idle';
 let runTimer;
 let practiceUntil;
@@ -1164,6 +1165,10 @@ let bossKeypadCount;
 let unlockedBossFacts;
 let newlyUnlockedBossFacts;
 let newlyMasteredFacts;
+
+function bossPeepsEarned() {
+  return Math.round((bossScore ?? 0) * maxBossPeeps / bossLimit);
+}
 
 function highScore() {
   return learning.events.reduce((best, event) => event.kind === 'run' ? Math.max(best, event.score) : best, 0);
@@ -1241,6 +1246,7 @@ function beginBoss() {
   runStage = 'boss';
   clearTimeout(runTimer);
   bossStartedAt = Date.now();
+  bossFinishedAt = bossStartedAt;
   unlockedBossFacts = new Set(learning.events.flatMap(event => event.keypadFacts ?? []).map(factKey));
   newlyUnlockedBossFacts = [];
   newlyMasteredFacts = [];
@@ -1258,12 +1264,33 @@ function beginBoss() {
   };
   const ranked = pool.map(fact => ({ fact, priority: priority(fact) }));
   ranked.sort((a, b) => b.priority - a.priority);
-  bossFacts = ranked.slice(0, bossLimit).map(item => item.fact);
+  // Reversing the factors gives away the answer too, even though each order has its own progress.
+  const pairKey = ([a, b]) => Math.min(a, b) + ':' + Math.max(a, b);
+  const regularPairs = new Set();
+  bossFacts = [];
+  for (const { fact } of ranked) {
+    const pair = pairKey(fact);
+    if (regularPairs.has(pair)) continue;
+    regularPairs.add(pair);
+    bossFacts.push(fact);
+    if (bossFacts.length === bossLimit) break;
+  }
   const usesKeypad = fact => unlockedBossFacts.has(factKey(fact));
   const firstUsesKeypad = usesKeypad(bossFacts[0]);
   if (bossFacts.every(fact => usesKeypad(fact) === firstUsesKeypad)) {
-    const otherFormat = ranked.find(item => usesKeypad(item.fact) !== firstUsesKeypad);
-    if (otherFormat) bossFacts[bossFacts.length - 1] = otherFormat.fact;
+    // Hold the prefix fixed when looking for a different format for the last regular question.
+    regularPairs.delete(pairKey(bossFacts[bossLimit - 1]));
+    const otherFormat = ranked.find(({ fact }) =>
+      !regularPairs.has(pairKey(fact)) && usesKeypad(fact) !== firstUsesKeypad);
+    if (otherFormat) bossFacts[bossLimit - 1] = otherFormat.fact;
+    regularPairs.add(pairKey(bossFacts[bossLimit - 1]));
+  }
+  for (const { fact } of ranked) {
+    const pair = pairKey(fact);
+    if (regularPairs.has(pair) || !usesKeypad(fact) || mastered.has(factKey(fact))) continue;
+    regularPairs.add(pair);
+    bossFacts.push(fact);
+    if (bossFacts.length === bossLimit + masteryChallengeLimit) break;
   }
 
   showBossQuestion();
@@ -1273,7 +1300,8 @@ function showBossQuestion() {
   const fact = bossFacts[bossIndex];
   const [groups, size] = fact;
   bossUsesKeypad = unlockedBossFacts.has(factKey(fact));
-  if (bossUsesKeypad) bossKeypadCount++;
+  if (bossUsesKeypad && bossIndex < bossLimit) bossKeypadCount++;
+  bossLabel.textContent = bossIndex < bossLimit ? 'Boss Battle' : 'Mastery Challenge';
   bossAnswered = false;
   bossQuestionStartedAt = performance.now();
   next.textContent = 'Next question ➜';
@@ -1355,7 +1383,8 @@ function answerBoss(value) {
   const [groups, size] = fact;
   const answer = groups * size;
   const correct = value === answer;
-  if (correct) bossScore++;
+  if (bossIndex < bossLimit && correct) bossScore++;
+  if (bossIndex === bossLimit - 1) bossFinishedAt = Date.now();
   const quick = correct && performance.now() - bossQuestionStartedAt <= recallWindow;
   const unlocked = quick && !bossUsesKeypad;
   const mastered = quick && bossUsesKeypad && !bossMasteredKeys().has(factKey(fact));
@@ -1384,7 +1413,6 @@ function answerBoss(value) {
   feedback.textContent = (correct ? 'Correct! ' : 'Good try. ') + groups + ' × ' + size + ' = ' + answer + '.'
     + (mastered ? ' Level 4 reached.' : unlocked ? ' Keypad unlocked for this fact.' : '');
   if (last) {
-    bossFinishedAt = Date.now();
     finishRun();
   } else {
     next.disabled = false;
@@ -1407,10 +1435,10 @@ function finishRun() {
   feedback.textContent = '';
   feedback.hidden = true;
   const practice = practiceScore();
-  const bossPeeps = bossScore * bossPeepValue;
+  const bossPeeps = bossPeepsEarned();
   const bossSeconds = Math.max(0, (bossFinishedAt - bossStartedAt) / 1000);
-  const speedTarget = 20 + bossKeypadCount * 2;
-  const speedPeeps = bossScore >= 4
+  const speedTarget = 4 * bossLimit + bossKeypadCount * 2;
+  const speedPeeps = bossScore >= Math.ceil(bossLimit * .8)
     ? Math.max(0, maxBossSpeedPeeps - Math.ceil(Math.max(0, bossSeconds - speedTarget) / 5))
     : 0;
   const score = practice.total + bossPeeps + speedPeeps;
