@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101931">
+<title>Dexter’s Fraction Circuit</title>
+<script src="./game-navigation.js" defer></script>
+<script src="./fraction-circuit.js" defer></script>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101931;--panel:#192743;--line:#425475;--ink:#f4f7ff;--muted:#c0cee6;--green:#86efd0;--gold:#ffdb85;font:100% system-ui,sans-serif}
+body{margin:0;background:radial-gradient(ellipse at top,#25375c,var(--bg) 60%);color:var(--ink);min-height:100vh}
+main{max-width:1080px;margin:auto;padding:clamp(16px,4vw,36px)}
+a{color:var(--green);text-underline-offset:4px}
+h1{font-size:clamp(2.4rem,7vw,4.6rem);letter-spacing:-.065em;line-height:1;margin:.2em 0}
+h2,h3,p{margin:.45em 0}p{line-height:1.5}
+.test-mode{display:inline-block;color:#172033;background:var(--gold);border-radius:8px;padding:4px 9px;font-weight:700;margin-left:10px}
+.kicker,small{color:var(--muted);font-size:.875rem}
+header p{color:var(--muted);margin-bottom:1.35rem}
+.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,3vw,24px)}
+.toolbar,.stage,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar{justify-content:space-between;margin-bottom:12px}
+button,select{font:inherit;font-weight:650;color:inherit;background:#233657;border:1px solid #697fa6;border-radius:10px;padding:9px 12px;min-height:44px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--green)}button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button[aria-pressed="true"],.primary{background:var(--green);border-color:var(--green);color:#10273a}
+label{display:grid;gap:4px;font-weight:650}select{width:100%;margin-bottom:6px}
+.circuit{position:relative;background:linear-gradient(#17274a,#25446c);border:1px solid var(--line);border-radius:14px;margin:0;padding:13px 10px 15px;overflow:hidden}
+.route{display:grid;grid-template-columns:repeat(7,1fr);align-items:center;text-align:center;position:relative;margin-top:10px}
+.route::before{content:"";height:6px;position:absolute;left:7%;right:7%;top:50%;background:repeating-linear-gradient(90deg,#8ba6cc 0 8px,transparent 8px 12px)}
+.node{display:grid;place-items:center;position:relative;border:2px solid #8ba6cc;background:#182b4d;border-radius:50%;width:30px;height:30px;margin:auto;color:var(--muted);font-weight:750;font-size:.875rem}
+.node.done{background:#255e60;border-color:var(--green);color:white}.node.current{border-color:var(--gold);box-shadow:0 0 12px #ffdb8570;color:var(--gold)}
+.rover{display:block;margin-left:var(--position);width:calc(100% / 7);text-align:center;font-size:2rem;transition:margin-left .3s ease}
+.circuit figcaption{margin-top:10px;text-align:center;font-size:.875rem;color:var(--muted)}
+.question{margin-top:16px}.question h2{font-size:clamp(1.3rem,3vw,1.75rem);line-height:1.25}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.choices button{min-height:55px;font-size:1.1rem;overflow-wrap:anywhere}
+.choices .right{border-color:var(--green);background:#24564f}.choices .wrong{border-color:#ffacb8;background:#5b3549}
+.feedback{min-height:3em;color:var(--muted);margin:12px 0}.feedback strong{color:var(--gold)}
+.bar{display:flex;gap:3px;height:27px;margin:12px 0}.bar span{flex:1;border-radius:3px;border:1px solid #859bc2}.bar .filled{background:var(--green);border-color:var(--green)}
+.line{position:relative;display:flex;justify-content:space-between;padding-top:14px;margin:18px 0 8px}.line::before{content:"";position:absolute;top:5px;left:0;right:0;border-top:2px solid #a4bce4}.line i{position:absolute;top:0;height:12px;border-left:2px solid #a4bce4}.line b{position:absolute;top:0;height:12px;width:12px;border-radius:50%;background:var(--gold);transform:translateX(-50%)}
+.skills{display:grid;gap:7px;margin:13px 0 0;padding:0;list-style:none}.skills button{width:100%;text-align:left;display:grid;gap:4px}.skills button[aria-current="true"]{border-color:var(--green)}
+.skills span{font-size:.875rem;color:var(--muted);font-weight:500}
+progress{width:100%;height:10px;accent-color:var(--green)}
+[hidden]{display:none!important}
+@media(max-width:740px){.layout{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.rover{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a data-game-navigation href="./index.html">Dexter’s Learning Games</a>
+  <span id="test-mode" class="test-mode" hidden>Test mode</span>
+  <h1>Fraction Circuit</h1>
+  <p>Charge your rover with fractions and prove your skills at the checkpoint.</p>
+</header>
+<div class="layout">
+  <section class="panel" aria-label="Play Fraction Circuit">
+    <div class="toolbar">
+      <div class="stage" role="group" aria-label="Key stage">
+        <button type="button" data-stage="KS2" aria-pressed="true">KS2</button>
+        <button type="button" data-stage="KS3" aria-pressed="false">KS3</button>
+      </div>
+      <strong id="tokens"></strong>
+    </div>
+    <label>Choose a skill <select id="skill"></select></label>
+    <figure class="circuit">
+      <div class="rover" id="rover" aria-hidden="true">🤖</div>
+      <div class="route" id="route" aria-hidden="true"></div>
+      <figcaption id="route-caption"></figcaption>
+    </figure>
+    <div class="question">
+      <div class="kicker" id="phase"></div>
+      <h2 id="prompt" tabindex="-1"></h2>
+      <div id="model"></div>
+      <div class="choices" id="choices"></div>
+      <p class="feedback" id="feedback" role="status"></p>
+      <div class="actions">
+        <button type="button" id="next" class="primary" hidden>Next question</button>
+        <button type="button" id="hint">Show hint</button>
+      </div>
+    </div>
+  </section>
+  <aside class="panel" aria-labelledby="log-title">
+    <h2 id="log-title">Mission log</h2>
+    <p id="summary"></p>
+    <p class="kicker">Master a skill with at least 8 correct first tries across your last 10 different questions, plus a successful checkpoint. Hints help you practise.</p>
+    <ul class="skills" id="skills"></ul>
+    <p class="kicker" id="storage">Progress saves in this browser.</p>
+  </aside>
+</div>
+</main>
+</body>
+</html>
