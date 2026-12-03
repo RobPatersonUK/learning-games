@@ -153,7 +153,12 @@ const skills = [
   }]
 ];
 
-const key = 'dexter-fraction-circuit-v1';
+const isTest = new URLSearchParams(location.search).get('mode') === 'test';
+const key = isTest ? 'dexter-fraction-circuit-test-v1' : 'dexter-fraction-circuit-v1';
+if (isTest) {
+  get('test-mode').hidden = false;
+  document.title = 'Test mode · ' + document.title;
+}
 let storeWorks = true;
 function load() {
   try {
@@ -166,8 +171,6 @@ let selected = skills[0];
 let stage = selected[1];
 let current, step, charge, hinted, finished;
 const historyKeys = new Set();
-const isTest = new URLSearchParams(location.search).get('mode') === 'test';
-if (isTest) progress = {};
 
 function record(skill = selected) {
   return progress[skill[0]] ?? {recent:[], attempts:0, correct:0, checkpoints:0, badges:0};
@@ -176,7 +179,7 @@ function mastered(data) {
   return data.recent.length === 10 && data.recent.filter(item => item.correct).length >= 8 && data.checkpoints > 0;
 }
 function save(correct) {
-  if (!isTest && storeWorks) progress = load();
+  if (storeWorks) progress = load();
   const data = record();
   const signature = questionKey(current);
   data.attempts++;
@@ -185,10 +188,8 @@ function save(correct) {
   if (step === 5 && correct) data.checkpoints++;
   if (routeCleared) data.badges++;
   progress[selected[0]] = data;
-  if (!isTest) {
-    try { localStorage.setItem(key, JSON.stringify(progress)); }
-    catch { storeWorks = false; }
-  }
+  try { localStorage.setItem(key, JSON.stringify(progress)); }
+  catch { storeWorks = false; }
   renderLog();
 }
 function questionKey(item) {
@@ -220,8 +221,8 @@ function renderLog() {
     li.append(button);
     return li;
   }));
-  get('storage').textContent = isTest ? 'Test mode · progress lasts for this visit.' :
-    storeWorks ? 'Progress saves in this browser.' : 'Browser storage is unavailable. Progress lasts for this visit.';
+  get('storage').textContent = !storeWorks ? 'Browser storage is unavailable. Progress lasts for this visit.' :
+    isTest ? 'Test progress saves separately in this browser.' : 'Progress saves in this browser.';
 }
 function renderRoute() {
   const position = routeCleared ? 6 : charge;

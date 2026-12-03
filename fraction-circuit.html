@@ -15,6 +15,7 @@ main{max-width:1080px;margin:auto;padding:clamp(16px,4vw,36px)}
 a{color:var(--green);text-underline-offset:4px}
 h1{font-size:clamp(2.4rem,7vw,4.6rem);letter-spacing:-.065em;line-height:1;margin:.2em 0}
 h2,h3,p{margin:.45em 0}p{line-height:1.5}
+.test-mode{display:inline-block;color:#172033;background:var(--gold);border-radius:8px;padding:4px 9px;font-weight:700;margin-left:10px}
 .kicker,small{color:var(--muted);font-size:.875rem}
 header p{color:var(--muted);margin-bottom:1.35rem}
 .layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px;align-items:start}
@@ -50,6 +51,7 @@ progress{width:100%;height:10px;accent-color:var(--green)}
 <main>
 <header>
   <a data-game-navigation href="./index.html">Dexter’s Learning Games</a>
+  <span id="test-mode" class="test-mode" hidden>Test mode</span>
   <h1>Fraction Circuit</h1>
   <p>Charge your rover with fractions and prove your skills at the checkpoint.</p>
 </header>
@@ -64,7 +66,7 @@ progress{width:100%;height:10px;accent-color:var(--green)}
     </div>
     <label>Choose a skill <select id="skill"></select></label>
     <figure class="circuit">
-      <div class="rover" id="rover" aria-hidden="true">🛰️</div>
+      <div class="rover" id="rover" aria-hidden="true">🤖</div>
       <div class="route" id="route" aria-hidden="true"></div>
       <figcaption id="route-caption"></figcaption>
     </figure>
