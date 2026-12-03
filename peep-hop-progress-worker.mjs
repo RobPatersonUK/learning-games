@@ -33,17 +33,33 @@ const isFact = fact => Array.isArray(fact) && (fact.length === 2 || fact.length 
   [fact[0], fact[1]].every(value => Number.isInteger(value) && value >= 1 && value <= 12) &&
   (fact.length === 2 || typeof fact[2] === 'boolean');
 
+function cleanBossAnswer(item) {
+  if (!item) return null;
+  const { fact, mode, answer, correct, elapsedMs, challenge } = item;
+  if (!isFact(fact) || fact.length !== 2 || fact.some(value => value < 2) ||
+    (mode !== 'choices' && mode !== 'keypad') || !nonnegative(answer) || answer > 999 ||
+    correct !== (answer === fact[0] * fact[1]) || !nonnegative(elapsedMs) || typeof challenge !== 'boolean' ||
+    (challenge && mode !== 'keypad')) return null;
+  return { fact, mode, answer, correct, elapsedMs, challenge };
+}
+
 function cleanEvent(item) {
   if (item?.kind === 'run') {
     if (!isId(item.id) || !nonnegative(item.score) || item.score > 10000000 ||
       !nonnegative(item.completedAt) || item.completedAt > Date.now() + 300000) return null;
-    const { id, kind, score, completedAt, keypadFacts, masteredFacts } = item;
+    const { id, kind, score, completedAt, keypadFacts, masteredFacts, bossAnswers } = item;
     const result = { id, kind, score, completedAt };
     for (const [field, facts, limit] of [['keypadFacts', keypadFacts, 6], ['masteredFacts', masteredFacts, 8]]) {
       if (facts === undefined) continue;
       if (!Array.isArray(facts) || facts.length > limit ||
         !facts.every(fact => isFact(fact) && fact[0] > 1 && fact[1] > 1 && !fact[2])) return null;
       result[field] = facts;
+    }
+    if (bossAnswers !== undefined) {
+      if (!Array.isArray(bossAnswers) || bossAnswers.length < 6 || bossAnswers.length > 8) return null;
+      const answers = bossAnswers.map(cleanBossAnswer);
+      if (answers.some((answer, index) => !answer || answer.challenge !== (index >= 6))) return null;
+      result.bossAnswers = answers;
     }
     return result;
   }

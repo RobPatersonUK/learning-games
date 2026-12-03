@@ -452,6 +452,7 @@ for (let groups = 2; groups <= tableLength; groups++) {
     questionSets[tier].push(fact);
   }
 }
+const factTiers = new Map(questionSets.flatMap((facts, tier) => facts.map(fact => [factKey(fact), tier])));
 const multiplicationFacts = new Set(questionSets.flat().filter(fact => !fact[2]).map(factKey));
 let tierIndex = -1;
 let pendingQuestions = [];
@@ -591,7 +592,7 @@ function draw(message) {
   updateSquares();
 }
 
-function masteryCounts(events = learning.events) {
+function masteryLevels(events = learning.events) {
   const levels = new Map();
   function credit(fact, level) {
     const key = factKey(fact);
@@ -602,7 +603,12 @@ function masteryCounts(events = learning.events) {
     for (const fact of event.keypadFacts ?? []) credit(fact, 3);
     for (const fact of event.masteredFacts ?? []) credit(fact, 4);
   }
-  return [1, 2, 3, 4].map(level => [...levels.values()].filter(earned => earned >= level).length);
+  return levels;
+}
+
+function masteryCounts(events = learning.events) {
+  const levels = [...masteryLevels(events).values()];
+  return [1, 2, 3, 4].map(level => levels.filter(earned => earned >= level).length);
 }
 
 function bossMasteredKeys() {
@@ -735,8 +741,7 @@ function shuffleFacts(facts) {
 
 function chooseQuestion() {
   const facts = factProgress();
-  const mastered = bossMasteredKeys();
-  const isMastered = fact => mastered.has(factKey(fact));
+  const levels = masteryLevels();
   const checkpoint = learning.checkpoint;
   if (checkpoint && checkpoint.tierIndex > tierIndex) {
     tierIndex = checkpoint.tierIndex;
@@ -744,22 +749,18 @@ function chooseQuestion() {
     questionIndex = Math.max(questionIndex, checkpoint.questionIndex);
   }
   tierIndex = Math.max(0, tierIndex);
-  while (tierIndex < questionSets.length - 1 &&
-    questionSets[tierIndex].every(fact => fact[2] || isMastered(fact))) {
+  while (tierIndex < questionSets.length - 1) {
+    const products = questionSets[tierIndex].filter(fact => !fact[2]);
+    const keypadReady = products.filter(fact => (levels.get(factKey(fact)) ?? 0) >= 3).length;
+    const mastered = products.filter(fact => levels.get(factKey(fact)) === 4).length;
+    if (keypadReady < Math.ceil(products.length * .7) || mastered < Math.ceil(products.length * .5)) break;
     tierIndex++;
-    pendingQuestions = [];
   }
 
-  const unlocked = questionSets.slice(0, tierIndex + 1).flat();
-  const eligible = fact => fact[0] > 1 && fact[1] > 1 && !isMastered(fact);
-  pendingQuestions = pendingQuestions.filter(eligible);
-  if (!pendingQuestions.length) pendingQuestions = shuffleFacts(unlocked.filter(eligible));
-  const differentTable = pendingQuestions.findIndex(fact => fact[1] !== factor);
-  if (differentTable > 0) {
-    [pendingQuestions[0], pendingQuestions[differentTable]] =
-      [pendingQuestions[differentTable], pendingQuestions[0]];
-  }
-  if (!pendingQuestions.length) {
+  const eligible = fact => levels.get(factKey(fact)) !== 4;
+  const earlier = questionSets.slice(0, tierIndex).flat().filter(eligible);
+  const current = questionSets[tierIndex].filter(eligible);
+  if (!earlier.length && !current.length) {
     window.speechSynthesis?.cancel();
     prompt.textContent = 'All facts mastered!';
     feedback.textContent = 'You’ve mastered every fact in Peep Hop.';
@@ -769,18 +770,27 @@ function chooseQuestion() {
   }
 
   questionIndex++;
-  const nextTable = pendingQuestions[0][1];
+  // Mix one new-tier question into every four, or alternate when only a few earlier facts remain.
+  const spacing = earlier.length <= 3 ? 2 : 4;
+  const pool = !earlier.length || (current.length && questionIndex % spacing === 0) ? current : earlier;
+  const poolKeys = new Set(pool.map(factKey));
+  const inPool = fact => poolKeys.has(factKey(fact));
+  pendingQuestions = pendingQuestions.filter(fact => factTiers.get(factKey(fact)) <= tierIndex && eligible(fact));
+  if (!pendingQuestions.some(inPool)) pendingQuestions.push(...shuffleFacts(pool));
+  const differentTable = pendingQuestions.findIndex(fact => inPool(fact) && fact[1] !== factor);
+  const nextIndex = differentTable >= 0 ? differentTable : pendingQuestions.findIndex(inPool);
+  const nextTable = pendingQuestions[nextIndex][1];
   const dueForRecall = fact => {
     const progress = facts.get(factKey(fact));
-    return eligible(fact) && progress?.status === 'ready' &&
+    return progress?.status === 'ready' &&
       (progress.session !== sessionId || questionIndex >= progress.round + 4);
   };
-  const ready = reviewing ? null : questionSets.slice(0, tierIndex + 1).flat().find(fact =>
+  const ready = reviewing ? null : pool.find(fact =>
     fact[1] !== factor && fact[1] !== nextTable && dueForRecall(fact));
   const reviewIndex = reviewing || ready ? -1 : reviewQueue.findIndex(({ fact, due }) =>
-    eligible(fact) && due <= questionIndex && fact[1] !== factor && fact[1] !== nextTable);
+    inPool(fact) && due <= questionIndex && fact[1] !== factor && fact[1] !== nextTable);
   reviewing = Boolean(ready) || reviewIndex !== -1;
-  const fact = ready ?? (reviewIndex !== -1 ? reviewQueue.splice(reviewIndex, 1)[0].fact : pendingQuestions.shift());
+  const fact = ready ?? (reviewIndex !== -1 ? reviewQueue.splice(reviewIndex, 1)[0].fact : pendingQuestions.splice(nextIndex, 1)[0]);
   [question, factor, missingFactor = false] = fact;
   recall = dueForRecall(fact);
   roundId = newId();
@@ -925,7 +935,7 @@ function finishAnswer() {
     if (runStage === 'practice' && questionIndex === answeredQuestion && landing === product) speakEquation(product, answeredFactor);
   });
   draw((status === 'recalled' ? 'Recalled from memory! ' : 'You found it! ') + 'You earned ' + remaining + (remaining === 1 ? ' Peep.' : ' Peeps.'));
-  recordPracticeRound(remaining, tierIndex);
+  recordPracticeRound(remaining, factTiers.get(factKey([question, factor, missingFactor])) ?? tierIndex);
   updateProgressDisplay();
 }
 
@@ -1042,19 +1052,26 @@ async function syncProgress() {
     if (!read.ok) throw new Error('Read unavailable');
     const remote = await read.json();
     const known = new Set(remote.events.map(event => event.id));
-    const pending = learning.events.filter(event => !known.has(event.id)).slice(0, 250);
     const checkpoint = laterCheckpoint(remote.checkpoint, learning.checkpoint);
+    const update = { events: [], baseline: learning.baseline, checkpoint };
+    // An offline queue can now contain larger run records. Respect the Worker's character limit as well as its event limit.
+    let updateLength = JSON.stringify(update).length;
+    for (const event of learning.events) {
+      if (known.has(event.id)) continue;
+      updateLength += JSON.stringify(event).length + 1;
+      if (updateLength > 100000 || update.events.length === 250) break;
+      update.events.push(event);
+    }
     let merged = remote;
     const checkpointChanged = checkpoint?.roundId !== remote.checkpoint?.roundId;
-    if (pending.length || learning.baseline > remote.baseline || checkpointChanged) {
+    if (update.events.length || update.baseline > remote.baseline || checkpointChanged) {
       const write = await fetch(syncEndpoint, {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ events: pending, baseline: learning.baseline, checkpoint })
+        body: JSON.stringify(update)
       });
       if (!write.ok) throw new Error('Save unavailable');
       merged = await write.json();
-      if (pending.length === 250) syncAgain = true;
     }
     mergeLearning(merged);
     const uploaded = new Set(merged.events.map(event => event.id));
@@ -1165,6 +1182,7 @@ let bossKeypadCount;
 let unlockedBossFacts;
 let newlyUnlockedBossFacts;
 let newlyMasteredFacts;
+let bossAnswers;
 
 function bossPeepsEarned() {
   return Math.round((bossScore ?? 0) * maxBossPeeps / bossLimit);
@@ -1250,11 +1268,14 @@ function beginBoss() {
   unlockedBossFacts = new Set(learning.events.flatMap(event => event.keypadFacts ?? []).map(factKey));
   newlyUnlockedBossFacts = [];
   newlyMasteredFacts = [];
+  bossAnswers = [];
   bossKeypadCount = 0;
   bossIndex = 0;
   bossScore = 0;
   bossLabel.hidden = false;
-  const pool = questionSets.slice(0, Math.max(0, tierIndex) + 1).flat().filter(fact => !fact[2]);
+  const levels = masteryLevels();
+  const pool = questionSets.slice(0, Math.max(0, tierIndex) + 1).flat().filter(fact =>
+    !fact[2] && (factTiers.get(factKey(fact)) === 0 || levels.has(factKey(fact))));
   const recent = new Set(learning.events.filter(event => event.fact).slice(-12).map(event => factKey(event.fact)));
   const mastered = bossMasteredKeys();
   const priority = fact => {
@@ -1385,7 +1406,12 @@ function answerBoss(value) {
   const correct = value === answer;
   if (bossIndex < bossLimit && correct) bossScore++;
   if (bossIndex === bossLimit - 1) bossFinishedAt = Date.now();
-  const quick = correct && performance.now() - bossQuestionStartedAt <= recallWindow;
+  const elapsedMs = Math.ceil(performance.now() - bossQuestionStartedAt);
+  bossAnswers.push({
+    fact: [groups, size], mode: bossUsesKeypad ? 'keypad' : 'choices',
+    answer: value, correct, elapsedMs, challenge: bossIndex >= bossLimit
+  });
+  const quick = correct && elapsedMs <= recallWindow;
   const unlocked = quick && !bossUsesKeypad;
   const mastered = quick && bossUsesKeypad && !bossMasteredKeys().has(factKey(fact));
   if (unlocked) newlyUnlockedBossFacts.push(fact);
@@ -1445,7 +1471,7 @@ function finishRun() {
   const newBest = score > highScore();
   learning.events.push({
     kind: 'run', id: runId, score, completedAt: Date.now(),
-    keypadFacts: newlyUnlockedBossFacts, masteredFacts: newlyMasteredFacts
+    keypadFacts: newlyUnlockedBossFacts, masteredFacts: newlyMasteredFacts, bossAnswers
   });
   runTallying = true;
   saveProgress();
@@ -1553,7 +1579,7 @@ function tallyScore(score, newBest) {
       const rowLength = Math.min(score - peeps.length, Math.max(Math.ceil(base / 2), base - row));
       for (let column = 0; column < rowLength; column++) {
         peeps.push({
-          x: width * .56 + (column - (rowLength - 1) / 2) * diameter * .96,
+          x: width * .5 + (column - (rowLength - 1) / 2) * diameter * .96,
           y: floor - radius - row * diameter * .80,
           angle: (Math.random() - .5) * .6,
           colour: Math.floor(Math.random() * sprites.length)
@@ -1631,9 +1657,9 @@ function tallyScore(score, newBest) {
     const released = Math.min(score, Math.floor(elapsed / pourTime * score));
     while (peeps.length < released) {
       peeps.push({
-        x: width * .76 + (Math.random() - .5) * width * .17,
+        x: width * .5 + (Math.random() - .5) * width * .13,
         y: radius + Math.random() * 18,
-        vx: -65 + (Math.random() - .5) * 160,
+        vx: (Math.random() - .5) * 160,
         vy: 90 + Math.random() * 105,
         angle: (Math.random() - .5) * 1.1,
         spin: (Math.random() - .5) * 6,
