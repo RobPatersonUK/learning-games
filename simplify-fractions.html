@@ -108,10 +108,10 @@ body { max-width:1050px; margin:auto; padding:14px; }
 #fraction-hops .strip-fraction { display:inline-grid; text-align:center; min-width:22px; font-size:13px; line-height:1.1 }
 #fraction-hops .strip-fraction span:first-child { border-bottom:1px solid currentColor; padding-bottom:2px }
 #fraction-hops .strip-fraction span:last-child { padding-top:2px }
+#fraction-hops .fraction-wholes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr)); gap:5px 8px }
 #fraction-hops .fraction-bar { display:flex; height:15px; overflow:hidden; border-radius:4px; background:var(--panel) }
 #fraction-hops .fraction-bar span { flex:1 1 0; min-width:0; background:var(--edge); box-shadow:inset -1px 0 var(--panel) }
 #fraction-hops .fraction-bar .filled { background:var(--num) }
-#fraction-hops .fraction-bar .whole { box-shadow:inset 2px 0 var(--panel), inset -1px 0 var(--panel) }
 #fraction-hops button.destination { background:transparent; color:var(--ink); text-decoration:none }
 #fraction-hops button.destination:hover { background:var(--soft) }
 #fraction-hops button.value.missed { background:var(--warn); border-radius:10px }
@@ -236,18 +236,21 @@ body { max-width:1050px; margin:auto; padding:14px; }
 
   function drawStrip(container, title, numerator, denominator, segmentSize, filledUnits) {
     const originalUnits = Math.ceil(Math.max(n,d) / d) * d;
-    let bar = '';
-    for (let start = 0; start < originalUnits;) {
-      const end = Math.min(start + segmentSize, (Math.floor(start / d) + 1) * d);
-      const filled = end <= filledUnits ? 'filled' : '';
-      const whole = start > 0 && start % d === 0 ? ' whole' : '';
-      bar += '<span class="' + filled + whole + '" style="flex-grow:' + (end - start) + '"></span>';
-      start = end;
+    let bars = '';
+    for (let wholeStart = 0; wholeStart < originalUnits; wholeStart += d) {
+      const wholeEnd = wholeStart + d;
+      let bar = '';
+      for (let start = wholeStart; start < wholeEnd; start += segmentSize) {
+        const end = Math.min(start + segmentSize,wholeEnd);
+        const filled = end <= filledUnits ? 'filled' : '';
+        bar += '<span class="' + filled + '" style="flex-grow:' + (end - start) + '"></span>';
+      }
+      bars += '<div class="fraction-bar">' + bar + '</div>';
     }
     const spoken = (value) => value ?? 'blank';
     container.innerHTML = '<div class="strip-heading">' + title +
       '<span class="strip-fraction" role="img" aria-label="' + spoken(numerator) + ' over ' + spoken(denominator) + '"><span>' +
-      (numerator ?? '—') + '</span><span>' + (denominator ?? '—') + '</span></span></div><div class="fraction-bar" aria-hidden="true">' + bar + '</div>';
+      (numerator ?? '—') + '</span><span>' + (denominator ?? '—') + '</span></span></div><div class="fraction-wholes" aria-hidden="true">' + bars + '</div>';
   }
 
   function updateStrips() {
