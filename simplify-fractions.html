@@ -247,21 +247,21 @@ body { max-width:1050px; margin:auto; padding:14px; }
       }
       bars += '<div class="fraction-bar">' + bar + '</div>';
     }
-    const spoken = (value) => value ?? 'blank';
-    container.innerHTML = '<div class="strip-heading">' + title +
-      '<span class="strip-fraction" role="img" aria-label="' + spoken(numerator) + ' over ' + spoken(denominator) + '"><span>' +
-      (numerator ?? '—') + '</span><span>' + (denominator ?? '—') + '</span></span></div><div class="fraction-wholes" aria-hidden="true">' + bars + '</div>';
+    const number = numerator === null ? '' :
+      '<span class="strip-fraction" role="img" aria-label="' + numerator + ' over ' + denominator + '"><span>' +
+      numerator + '</span><span>' + denominator + '</span></span>';
+    container.innerHTML = '<div class="strip-heading">' + title + number +
+      '</div><div class="fraction-wholes" aria-hidden="true">' + bars + '</div>';
   }
 
   function updateStrips() {
     drawStrip(get('original-strip'),'Original fraction',n,d,1,n);
-    const numeratorCount = hop ? Math.min(step,Math.floor(n / hop)) : 0;
-    const reachedDenominator = hop && d % hop === 0 && step * hop >= d;
-    const overshotNumerator = hop && n % hop !== 0 && step * hop > n;
+    const completed = hop && step === lastStep() && n % hop === 0 && d % hop === 0;
     drawStrip(get('building-strip'),'Simplified fraction',
-      overshotNumerator ? null : numeratorCount,
-      reachedDenominator ? d / hop : null,
-      hop || d, numeratorCount * hop);
+      completed ? n / hop : null,
+      completed ? d / hop : null,
+      completed ? hop : d,
+      completed ? n : 0);
   }
 
   function updateStatus() {
