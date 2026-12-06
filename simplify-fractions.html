@@ -33,11 +33,17 @@ body { max-width:1050px; margin:auto; padding:14px; }
           <button type="button" id="fh-random">Random fraction</button>
         </div>
       </div>
-      <div class="timeline" id="fh-scroll" role="region" aria-label="Scrollable number lines">
-        <div class="track" id="fh-track">
-          <svg id="fh-line" role="img" height="176"></svg>
-          <button type="button" id="fh-restart" aria-label="Restart hops" title="Restart hops">↻</button>
-          <div class="values" id="fh-values"></div>
+      <div class="fraction-strips">
+        <div id="fh-original-strip"></div>
+        <div id="fh-building-strip"></div>
+      </div>
+      <div class="timeline-layout" id="fh-timeline">
+        <button type="button" id="fh-restart" aria-label="Restart hops" title="Restart hops">↻</button>
+        <div class="timeline" id="fh-scroll" role="region" aria-label="Scrollable number lines">
+          <div class="track" id="fh-track">
+            <svg id="fh-line" role="img" height="176"></svg>
+            <div class="values" id="fh-values"></div>
+          </div>
         </div>
       </div>
       <p class="sr-text" id="fh-status" role="status"></p>
@@ -95,7 +101,17 @@ body { max-width:1050px; margin:auto; padding:14px; }
 #fraction-hops .board-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px }
 #fraction-hops .fraction-input { display:grid; gap:2px; margin-right:4px }
 #fraction-hops .fraction-input input { width:55px; min-height:28px; padding:1px 4px; font-size:16px }
-#fraction-hops #fh-restart { position:absolute; top:66px; left:2px; width:44px; padding:0; font-size:23px; line-height:1 }
+#fraction-hops .timeline-layout { display:grid; grid-template-columns:44px minmax(0,1fr); gap:4px; margin-top:6px }
+#fraction-hops #fh-restart { align-self:start; margin-top:66px; width:44px; padding:0; font-size:23px; line-height:1 }
+#fraction-hops .fraction-strips { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:8px 16px; margin-top:10px }
+#fraction-hops .strip-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; font-weight:650 }
+#fraction-hops .strip-fraction { display:inline-grid; text-align:center; min-width:22px; font-size:13px; line-height:1.1 }
+#fraction-hops .strip-fraction span:first-child { border-bottom:1px solid currentColor; padding-bottom:2px }
+#fraction-hops .strip-fraction span:last-child { padding-top:2px }
+#fraction-hops .fraction-bar { display:flex; height:15px; gap:1px; overflow:hidden; border-radius:4px; background:var(--panel) }
+#fraction-hops .fraction-bar span { flex:1 1 0; min-width:0; background:var(--edge) }
+#fraction-hops .fraction-bar .filled { background:var(--num) }
+#fraction-hops .fraction-bar .whole { margin-left:3px }
 #fraction-hops button.destination { background:transparent; color:var(--ink); text-decoration:none }
 #fraction-hops button.destination:hover { background:var(--soft) }
 #fraction-hops button.value.missed { background:var(--warn); border-radius:10px }
@@ -105,9 +121,9 @@ body { max-width:1050px; margin:auto; padding:14px; }
 #fraction-hops .fraction-input input::-webkit-inner-spin-button { appearance:none }
 #fh-n { grid-row:1; color:var(--num) }
 #fh-d { grid-row:3; color:var(--den) }
-#fraction-hops .timeline { overflow-x:auto; margin-top:8px }
+#fraction-hops .timeline { overflow-x:auto }
 #fraction-hops .track { position:relative; --unit:44px }
-#fraction-hops .values { position:absolute; top:66px; left:48px; right:0; display:flex; padding:0 4px }
+#fraction-hops .values { position:absolute; top:66px; left:0; right:0; display:flex; padding:0 4px }
 #fraction-hops .value { display:grid; flex:none; place-items:center; width:var(--unit); height:44px; min-height:44px; border:0; border-radius:0; padding:0; color:var(--sub); background:transparent; font-variant-numeric:tabular-nums }
 #fraction-hops button.value { background:var(--range); color:var(--accent); text-decoration:underline; text-underline-offset:3px }
 #fraction-hops button.value:hover { box-shadow:inset 0 0 0 2px var(--accent) }
@@ -143,9 +159,9 @@ body { max-width:1050px; margin:auto; padding:14px; }
     if (!scroll.clientWidth) return;
     const max = end();
     // Keep positions fixed when the axis extends for an overshoot.
-    const unit = Math.max(44,(scroll.clientWidth - 56) / (Math.max(n,d,2) + 1));
-    const width = Math.ceil(unit * (max + 1) + 56);
-    const x = (value) => 52 + unit * (value + .5);
+    const unit = Math.max(44,(scroll.clientWidth - 8) / (Math.max(n,d,2) + 1));
+    const width = Math.ceil(unit * (max + 1) + 8);
+    const x = (value) => 4 + unit * (value + .5);
     track.style.width = width + 'px';
     track.style.setProperty('--unit',unit + 'px');
     line.setAttribute('viewBox','0 0 ' + width + ' 176');
@@ -218,6 +234,27 @@ body { max-width:1050px; margin:auto; padding:14px; }
     }
   }
 
+  function drawStrip(container, title, numerator, denominator) {
+    const bottom = denominator || '—';
+    const cells = Math.max(numerator, denominator, 1);
+    let bar = '';
+    for (let i = 0; i < cells; i++) {
+      const filled = i < numerator ? 'filled' : '';
+      const whole = denominator && i > 0 && i % denominator === 0 ? ' whole' : '';
+      bar += '<span class="' + filled + whole + '"></span>';
+    }
+    container.innerHTML = '<div class="strip-heading">' + title +
+      '<span class="strip-fraction" role="img" aria-label="' + numerator + ' over ' + (denominator || 'blank') + '"><span>' +
+      numerator + '</span><span>' + bottom + '</span></span></div><div class="fraction-bar" aria-hidden="true">' + bar + '</div>';
+  }
+
+  function updateStrips() {
+    drawStrip(get('original-strip'),'Original fraction',n,d);
+    // A dashed overshoot never contributes to the fraction being built.
+    const count = (target) => hop ? Math.min(step,Math.floor(target / hop)) : 0;
+    drawStrip(get('building-strip'),'Fraction so far',count(n),count(d));
+  }
+
   function updateStatus() {
     if (!hop) {
       get('status').textContent = '';
@@ -254,11 +291,13 @@ body { max-width:1050px; margin:auto; padding:14px; }
     draw();
     updateHint();
     updateStatus();
+    updateStrips();
   }
 
   for (const input of [nInput,dInput]) input.addEventListener('input',() => {
     const valid = nInput.validity.valid && dInput.validity.valid;
-    scroll.hidden = !valid;
+    get('timeline').hidden = !valid;
+    get('original-strip').parentElement.hidden = !valid;
     if (!valid) {
       get('hint').textContent = 'Enter a whole number in each field. The bottom number must be at least 1.';
       get('status').textContent = '';
@@ -273,7 +312,8 @@ body { max-width:1050px; margin:auto; padding:14px; }
     [n,d] = pool[Math.floor(Math.random() * pool.length)];
     nInput.value = n;
     dInput.value = d;
-    scroll.hidden = false;
+    get('timeline').hidden = false;
+    get('original-strip').parentElement.hidden = false;
     reset();
   });
   get('restart').addEventListener('click',reset);
@@ -294,6 +334,7 @@ body { max-width:1050px; margin:auto; padding:14px; }
     draw(true);
     updateHint();
     updateStatus();
+    updateStrips();
   });
   reset();
   new ResizeObserver(() => draw()).observe(scroll);
