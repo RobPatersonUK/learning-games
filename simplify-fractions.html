@@ -103,15 +103,15 @@ body { max-width:1050px; margin:auto; padding:14px; }
 #fraction-hops .fraction-input input { width:55px; min-height:28px; padding:1px 4px; font-size:16px }
 #fraction-hops .timeline-layout { display:grid; grid-template-columns:44px minmax(0,1fr); gap:4px; margin-top:6px }
 #fraction-hops #fh-restart { align-self:start; margin-top:66px; width:44px; padding:0; font-size:23px; line-height:1 }
-#fraction-hops .fraction-strips { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:8px 16px; margin-top:10px }
+#fraction-hops .fraction-strips { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:10px }
 #fraction-hops .strip-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; font-weight:650 }
 #fraction-hops .strip-fraction { display:inline-grid; text-align:center; min-width:22px; font-size:13px; line-height:1.1 }
 #fraction-hops .strip-fraction span:first-child { border-bottom:1px solid currentColor; padding-bottom:2px }
 #fraction-hops .strip-fraction span:last-child { padding-top:2px }
-#fraction-hops .fraction-bar { display:flex; height:15px; gap:1px; overflow:hidden; border-radius:4px; background:var(--panel) }
-#fraction-hops .fraction-bar span { flex:1 1 0; min-width:0; background:var(--edge) }
+#fraction-hops .fraction-bar { display:flex; height:15px; overflow:hidden; border-radius:4px; background:var(--panel) }
+#fraction-hops .fraction-bar span { flex:1 1 0; min-width:0; background:var(--edge); box-shadow:inset -1px 0 var(--panel) }
 #fraction-hops .fraction-bar .filled { background:var(--num) }
-#fraction-hops .fraction-bar .whole { margin-left:3px }
+#fraction-hops .fraction-bar .whole { box-shadow:inset 2px 0 var(--panel), inset -1px 0 var(--panel) }
 #fraction-hops button.destination { background:transparent; color:var(--ink); text-decoration:none }
 #fraction-hops button.destination:hover { background:var(--soft) }
 #fraction-hops button.value.missed { background:var(--warn); border-radius:10px }
@@ -234,25 +234,31 @@ body { max-width:1050px; margin:auto; padding:14px; }
     }
   }
 
-  function drawStrip(container, title, numerator, denominator) {
-    const bottom = denominator || '—';
-    const cells = Math.max(numerator, denominator, 1);
+  function drawStrip(container, title, numerator, denominator, segmentSize, filledUnits) {
+    const originalUnits = Math.ceil(Math.max(n,d) / d) * d;
     let bar = '';
-    for (let i = 0; i < cells; i++) {
-      const filled = i < numerator ? 'filled' : '';
-      const whole = denominator && i > 0 && i % denominator === 0 ? ' whole' : '';
-      bar += '<span class="' + filled + whole + '"></span>';
+    for (let start = 0; start < originalUnits;) {
+      const end = Math.min(start + segmentSize, (Math.floor(start / d) + 1) * d);
+      const filled = end <= filledUnits ? 'filled' : '';
+      const whole = start > 0 && start % d === 0 ? ' whole' : '';
+      bar += '<span class="' + filled + whole + '" style="flex-grow:' + (end - start) + '"></span>';
+      start = end;
     }
+    const spoken = (value) => value ?? 'blank';
     container.innerHTML = '<div class="strip-heading">' + title +
-      '<span class="strip-fraction" role="img" aria-label="' + numerator + ' over ' + (denominator || 'blank') + '"><span>' +
-      numerator + '</span><span>' + bottom + '</span></span></div><div class="fraction-bar" aria-hidden="true">' + bar + '</div>';
+      '<span class="strip-fraction" role="img" aria-label="' + spoken(numerator) + ' over ' + spoken(denominator) + '"><span>' +
+      (numerator ?? '—') + '</span><span>' + (denominator ?? '—') + '</span></span></div><div class="fraction-bar" aria-hidden="true">' + bar + '</div>';
   }
 
   function updateStrips() {
-    drawStrip(get('original-strip'),'Original fraction',n,d);
-    // A dashed overshoot never contributes to the fraction being built.
-    const count = (target) => hop ? Math.min(step,Math.floor(target / hop)) : 0;
-    drawStrip(get('building-strip'),'Fraction so far',count(n),count(d));
+    drawStrip(get('original-strip'),'Original fraction',n,d,1,n);
+    const numeratorCount = hop ? Math.min(step,Math.floor(n / hop)) : 0;
+    const reachedDenominator = hop && d % hop === 0 && step * hop >= d;
+    const overshotNumerator = hop && n % hop !== 0 && step * hop > n;
+    drawStrip(get('building-strip'),'Simplified fraction',
+      overshotNumerator ? null : numeratorCount,
+      reachedDenominator ? d / hop : null,
+      hop || d, numeratorCount * hop);
   }
 
   function updateStatus() {
