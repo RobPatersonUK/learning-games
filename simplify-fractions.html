@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16152e">
+<title>Simplify fractions · Dexter’s Learning Games</title>
+<script src="./game-navigation.js" defer></script>
+<style>
+html { background:#121226; }
+body { max-width:1050px; margin:auto; padding:14px; }
+</style>
+</head>
+<body>
+<div id="fraction-hops">
+  <header>
+    <span class="brand">Dexter’s Learning Games</span>
+    <a class="home-link" href="./index.html#tools" data-game-navigation>← Back to index</a>
+  </header>
+  <main id="fh-tools">
+    <h1>Simplify fractions</h1>
+    <section class="board" aria-labelledby="fh-line-title">
+      <div class="board-header">
+        <div>
+          <h2 id="fh-line-title">Number line</h2>
+          <p id="fh-hint" aria-live="polite"></p>
+        </div>
+        <div class="setup">
+          <div class="fraction-input" role="group" aria-label="Fraction">
+            <input id="fh-n" aria-label="Numerator" type="number" min="0" max="36" value="8" required>
+            <input id="fh-d" aria-label="Denominator" type="number" min="1" max="36" value="12" required>
+          </div>
+          <button type="button" id="fh-random">Random fraction</button>
+        </div>
+      </div>
+      <div class="timeline" id="fh-scroll" role="region" aria-label="Scrollable number lines">
+        <div class="track" id="fh-track">
+          <svg id="fh-line" role="img" height="176"></svg>
+          <button type="button" id="fh-restart" aria-label="Restart hops" title="Restart hops">↻</button>
+          <div class="values" id="fh-values"></div>
+        </div>
+      </div>
+      <p class="sr-text" id="fh-status" role="status"></p>
+    </section>
+  </main>
+</div>
+<style>
+#fraction-hops {
+  color-scheme: dark;
+  --ink: light-dark(#1e2040,#f6f1ff);
+  --sub: light-dark(#505574,#b8b7d1);
+  --page: light-dark(#f5f4ff,#171529);
+  --panel: light-dark(#fff,#232039);
+  --edge: light-dark(#dedbf0,#403b5b);
+  --accent: light-dark(#5339bd,#c5b7ff);
+  --on-accent: light-dark(#fff,#241254);
+  --soft: light-dark(#eeebff,#33294f);
+  --num: light-dark(#4e37ba,#c5aeff);
+  --den: light-dark(#087467,#75decd);
+  --good: light-dark(#e6f6ec,#183d32);
+  --warn: light-dark(#fff2d7,#44341d);
+  --range: light-dark(#e0d8ff,#463568);
+  overflow:hidden; border:1px solid var(--edge); border-radius:20px;
+  background:var(--page); color:var(--ink); font: 15px/1.45 system-ui,sans-serif;
+}
+#fraction-hops * { box-sizing:border-box }
+#fraction-hops [hidden] { display:none !important }
+#fraction-hops header { display:flex; flex-wrap:wrap; align-items:center; gap:12px 28px; background:var(--panel); border-bottom:1px solid var(--edge); padding:14px clamp(14px,4vw,36px) }
+#fraction-hops .brand { font-weight:750; letter-spacing:-.025em }
+#fraction-hops nav { display:flex; gap:6px }
+#fraction-hops nav button { border-color:transparent }
+#fraction-hops main { padding:16px clamp(14px,4vw,36px) 18px }
+#fraction-hops h1 { margin:0 0 12px; font-size:clamp(25px,4vw,38px); line-height:1.1; letter-spacing:-.045em }
+#fraction-hops h2 { margin:0; font-size:19px }
+#fraction-hops p { margin:3px 0; color:var(--sub) }
+#fraction-hops .eyebrow { color:var(--accent); font-weight:750; font-size:11px; letter-spacing:.13em; margin-bottom:7px }
+#fraction-hops .setup { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 }
+#fraction-hops input,#fraction-hops button { border:1px solid var(--edge); border-radius:10px; min-height:44px; background:var(--panel); color:var(--ink); font:inherit; padding:8px 12px }
+#fraction-hops input { width:76px; font-size:19px; text-align:center; font-weight:700 }
+#fraction-hops button { font-weight:650 }
+#fraction-hops button:hover { border-color:var(--accent) }
+#fraction-hops button[aria-pressed="true"],#fraction-hops .primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent) }
+#fraction-hops .board { border:1px solid var(--edge); border-radius:16px; background:var(--panel); padding:clamp(12px,2.5vw,22px) }
+#fh-line { display:block; width:100%; pointer-events:none }
+#fh-line text { font:12px system-ui,sans-serif; fill:var(--sub) }
+#fh-line .axis { stroke:var(--sub); stroke-width:1 }
+#fh-line .num { --mark:var(--num) }
+#fh-line .den { --mark:var(--den) }
+#fh-line .target { fill:var(--mark) }
+#fh-line .hop { stroke:var(--mark); stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round }
+#fraction-hops .home-link { color:var(--accent); padding:10px 0; font-weight:650 }
+#fh-line .reached { filter:drop-shadow(0 0 5px var(--mark)); }
+#fh-line .halo { opacity:.28 }
+@keyframes target-glow { from { opacity:.85 } to { opacity:.28 } }
+#fraction-hops .board-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px }
+#fraction-hops .fraction-input { display:grid; gap:2px; margin-right:4px }
+#fraction-hops .fraction-input input { width:55px; min-height:28px; padding:1px 4px; font-size:16px }
+#fraction-hops #fh-restart { position:absolute; top:66px; left:2px; width:44px; padding:0; font-size:23px; line-height:1 }
+#fraction-hops button.destination { background:transparent; color:var(--ink); text-decoration:none }
+#fraction-hops button.destination:hover { background:var(--soft) }
+#fraction-hops button.value.missed { background:var(--warn); border-radius:10px }
+#fraction-hops .value.landed { background:var(--soft); border-radius:10px; color:var(--accent) }
+#fraction-hops .fraction-input::before { content:""; grid-row:2; border-top:2px solid var(--ink) }
+#fraction-hops .fraction-input input { appearance:textfield }
+#fraction-hops .fraction-input input::-webkit-inner-spin-button { appearance:none }
+#fh-n { grid-row:1; color:var(--num) }
+#fh-d { grid-row:3; color:var(--den) }
+#fraction-hops .timeline { overflow-x:auto; margin-top:8px }
+#fraction-hops .track { position:relative; --unit:44px }
+#fraction-hops .values { position:absolute; top:66px; left:48px; right:0; display:flex; padding:0 4px }
+#fraction-hops .value { display:grid; flex:none; place-items:center; width:var(--unit); height:44px; min-height:44px; border:0; border-radius:0; padding:0; color:var(--sub); background:transparent; font-variant-numeric:tabular-nums }
+#fraction-hops button.value { background:var(--range); color:var(--accent); text-decoration:underline; text-underline-offset:3px }
+#fraction-hops button.value:hover { box-shadow:inset 0 0 0 2px var(--accent) }
+#fraction-hops .start { border-radius:10px 0 0 10px }
+#fraction-hops .end { border-radius:0 10px 10px 0 }
+#fraction-hops .start.end { border-radius:10px }
+#fraction-hops button.value[aria-pressed="true"] { border-radius:10px; background:var(--accent); color:var(--on-accent) }
+#fraction-hops .value:focus-visible { outline-offset:-3px; z-index:1 }
+#fraction-hops .sr-text { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media (prefers-reduced-motion:no-preference) {
+  #fh-line .halo.new { animation:target-glow .45s ease-out }
+  #fh-line .hop.new:not(.overshoot) { animation:fh-draw .24s ease-out both }
+  #fh-line .new.overshoot { animation:fh-dash .13s .18s both }
+  @keyframes fh-draw { from { stroke-dasharray:1; stroke-dashoffset:1 } to { stroke-dasharray:1; stroke-dashoffset:0 } }
+  @keyframes fh-dash { from { opacity:0 } to { opacity:1 } }
+}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('fraction-hops');
+  const get = (id) => root.querySelector('#fh-' + id);
+  const nInput = get('n'), dInput = get('d');
+  const line = get('line'), values = get('values'), scroll = get('scroll');
+  const track = get('track');
+  const examples = [[6,15],[4,12],[9,12],[12,18],[15,25],[18,24],[21,28],[24,36],[14,21],[5,8],[7,12],[11,15],[16,12],[20,30],[8,12]];
+  let n = 8, d = 12, hop = 0, step = 0, missed = null;
+  const limit = () => Math.min(n || d,d);
+  const landing = (target) => hop ? Math.ceil(target / hop) * hop : target;
+  const lastStep = () => hop ? landing(Math.max(n,d)) / hop : 0;
+  const end = () => Math.max(2,landing(n),landing(d));
+
+  function draw(animate = false) {
+    if (!scroll.clientWidth) return;
+    const max = end();
+    // Keep positions fixed when the axis extends for an overshoot.
+    const unit = Math.max(44,(scroll.clientWidth - 56) / (Math.max(n,d,2) + 1));
+    const width = Math.ceil(unit * (max + 1) + 56);
+    const x = (value) => 52 + unit * (value + .5);
+    track.style.width = width + 'px';
+    track.style.setProperty('--unit',unit + 'px');
+    line.setAttribute('viewBox','0 0 ' + width + ' 176');
+    line.setAttribute('aria-label','Number lines from 0 to ' + max + '. Upper target ' + n + ', lower target ' + d + '.');
+    let marks = '';
+    for (const [target, kind, y, direction] of [[n,'num',62,-1],[d,'den',114,1]]) {
+      marks += '<line class="axis" x1="' + x(0) + '" x2="' + x(max) + '" y1="' + y + '" y2="' + y + '"/>';
+      for (let value = 0; value <= max; value++) {
+        marks += '<line class="axis" x1="' + x(value) + '" x2="' + x(value) + '" y1="' + y + '" y2="' + (y + direction * 7) + '"/>';
+      }
+      for (let i = 0; i < step && i * hop < target; i++) {
+        const from = i * hop, to = from + hop;
+        const left = x(from), right = x(to), middle = (left + right) / 2;
+        const peak = y + direction * 88;
+        const css = 'hop ' + kind + (animate && i === step - 1 ? ' new' : '');
+        const path = (data, dashed = false) => '<path class="' + css + (dashed ? ' overshoot' : '') + '" pathLength="1"' +
+          (dashed ? ' stroke-dasharray=".08 .06"' : '') + ' d="' + data + '"/>';
+        if (to <= target) {
+          marks += path('M ' + left + ' ' + y + ' Q ' + middle + ' ' + peak + ' ' + right + ' ' + y);
+        } else {
+          // Split the same quadratic at the target so the remainder keeps its full length.
+          const t = (target - from) / hop;
+          const splitY = y + 2 * t * (1 - t) * (peak - y);
+          marks += path('M ' + left + ' ' + y + ' Q ' + (left + t * (middle - left)) + ' ' + (y + t * (peak - y)) + ' ' + x(target) + ' ' + splitY);
+          marks += path('M ' + x(target) + ' ' + splitY + ' Q ' + (middle + t * (right - middle)) + ' ' + (peak + t * (y - peak)) + ' ' + right + ' ' + y,true);
+        }
+      }
+      const reached = hop && target % hop === 0 && step * hop >= target;
+      if (reached) {
+        const fresh = animate && step * hop === target ? ' new' : '';
+        marks += '<circle class="target halo ' + kind + fresh + '" cx="' + x(target) + '" cy="' + y + '" r="11"/>';
+      }
+      marks += '<circle class="target ' + kind + (reached ? ' reached' : '') + '" cx="' + x(target) + '" cy="' + y + '" r="' + (reached ? 7 : 5) + '"/>';
+    }
+    line.innerHTML = marks;
+  }
+
+  function updateValues(focusAt) {
+    const active = hop && step < lastStep();
+    for (let i = 0; i <= end(); i++) {
+      const candidate = !hop && i >= 2 && i <= limit();
+      const destination = active && i > step * hop;
+      const selectable = candidate || destination;
+      const tag = selectable ? 'BUTTON' : 'SPAN';
+      let label = values.children[i];
+      if (!label || label.tagName !== tag) {
+        const replacement = document.createElement(tag.toLowerCase());
+        if (label) label.replaceWith(replacement);
+        else values.append(replacement);
+        label = replacement;
+      }
+      label.className = 'value';
+      label.textContent = i;
+      if (candidate && i === 2) label.classList.add('start');
+      if (candidate && i === limit()) label.classList.add('end');
+      if (destination) label.classList.add('destination');
+      if (i === missed) label.classList.add('missed');
+      if (hop && i === step * hop) label.classList.add('landed');
+      if (selectable) {
+        label.type = 'button';
+        label.dataset.value = i;
+        label.classList.add('cursor-interaction');
+      }
+    }
+    while (values.children.length > end() + 1) values.lastElementChild.remove();
+    if (focusAt !== undefined) {
+      const next = values.children[focusAt];
+      if (next?.tagName === 'BUTTON') next.focus();
+      else get('restart').focus({preventScroll:true});
+    }
+  }
+
+  function updateStatus() {
+    if (!hop) {
+      get('status').textContent = '';
+      return;
+    }
+    const describe = (target) => {
+      const position = Math.min(step * hop, landing(target));
+      if (position === target) return 'reached ' + target;
+      if (position > target) return 'passed ' + target + ' and landed on ' + position;
+      return 'landed on ' + position;
+    };
+    get('status').textContent = 'Upper line ' + describe(n) + '. Lower line ' + describe(d) + '.';
+  }
+
+  function updateHint() {
+    const hint = get('hint');
+    if (!hop) {
+      hint.textContent = limit() >= 2 ? 'Choose a highlighted number to make your first hop.' : '';
+    } else if (missed !== null) {
+      hint.textContent = 'That’s not the next landing. Keep counting in ' + hop + 's.';
+    } else if (step < lastStep()) {
+      hint.textContent = 'Count in ' + hop + 's. Tap the next landing.';
+    } else {
+      hint.textContent = 'Tap ↻ to start again.';
+    }
+  }
+
+  function reset() {
+    hop = 0;
+    step = 0;
+    missed = null;
+    scroll.scrollLeft = 0;
+    updateValues();
+    draw();
+    updateHint();
+    updateStatus();
+  }
+
+  for (const input of [nInput,dInput]) input.addEventListener('input',() => {
+    const valid = nInput.validity.valid && dInput.validity.valid;
+    scroll.hidden = !valid;
+    if (!valid) {
+      get('hint').textContent = 'Enter a whole number in each field. The bottom number must be at least 1.';
+      get('status').textContent = '';
+      return;
+    }
+    n = nInput.valueAsNumber;
+    d = dInput.valueAsNumber;
+    reset();
+  });
+  get('random').addEventListener('click',() => {
+    const pool = examples.filter(([a,b]) => a !== n || b !== d);
+    [n,d] = pool[Math.floor(Math.random() * pool.length)];
+    nInput.value = n;
+    dInput.value = d;
+    scroll.hidden = false;
+    reset();
+  });
+  get('restart').addEventListener('click',reset);
+  values.addEventListener('click',(event) => {
+    const button = event.target.closest('[data-value]');
+    if (!button) return;
+    const value = Number(button.dataset.value);
+    if (hop && value !== (step + 1) * hop) {
+      missed = value;
+      updateValues();
+      updateHint();
+      return;
+    }
+    if (!hop) hop = value;
+    step++;
+    missed = null;
+    updateValues(event.detail === 0 ? value + 1 : undefined);
+    draw(true);
+    updateHint();
+    updateStatus();
+  });
+  reset();
+  new ResizeObserver(() => draw()).observe(scroll);
+})();
+</script>
+
+</body>
+</html>

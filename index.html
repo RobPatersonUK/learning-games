@@ -16,12 +16,20 @@
 .game:hover,.game:focus-visible {border-color:#ffe17c;outline:none}
 .game h2 {margin:0 0 8px;font-size:21px}
 .game p {margin:0}
+[hidden] {display:none !important}
+.sections {display:flex;gap:8px;margin-top:8px}
+.sections a {color:inherit;text-decoration:none;padding:10px 14px;border-radius:10px;border:2px solid #484676}
+.sections a:hover,.sections a:focus-visible {border-color:#ffe17c}
+.sections a[aria-current="true"] {background:#48416b;border-color:#8b86bd}
 </style>
 </head>
 <body>
 <main>
-  <header class="panel"><h1>Dexter’s Learning Games</h1><p class="sub">Choose a game</p></header>
-  <nav class="games" aria-label="Games">
+  <header class="panel"><h1>Dexter’s Learning Games</h1><nav class="sections" aria-label="App sections">
+    <a href="#games" aria-current="true">Games</a>
+    <a href="#tools">Tools</a>
+  </nav></header>
+  <nav class="games" id="games" aria-label="Games">
     <a data-game-navigation class="game panel" href="fireball-battle.html">
       <h2>🔥 Fireball Battle</h2>
       <p>Find the first shared bounce. Practise lowest common multiples (LCM).</p>
@@ -39,6 +47,24 @@
       <p>Charge a rover, clear checkpoints and master KS2 and KS3 fractions.</p>
     </a>
   </nav>
+  <nav class="games" id="tools" aria-label="Tools" hidden>
+    <a data-game-navigation class="game panel" href="simplify-fractions.html">
+      <h2>Simplify fractions</h2>
+      <p>Count in equal hops to find common factors.</p>
+    </a>
+  </nav>
 </main>
+<script>
+function showSection() {
+  const tools = location.hash === '#tools';
+  document.getElementById('games').hidden = tools;
+  document.getElementById('tools').hidden = !tools;
+  for (const link of document.querySelectorAll('.sections a')) {
+    link.setAttribute('aria-current', link.hash === (tools ? '#tools' : '#games'));
+  }
+}
+window.addEventListener('hashchange', showSection);
+showSection();
+</script>
 </body>
 </html>
