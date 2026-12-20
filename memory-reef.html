@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Memory Reef</title>
+<link rel="stylesheet" href="./learning-ui.css">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at 80% 0,#176778,transparent 65%),#07283d;color:#f2fcff;font:18px/1.5 system-ui;min-height:100vh}
@@ -16,7 +17,26 @@ button:hover,button:focus-visible,select:focus-visible{outline:3px solid #ffd489
 .grid{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:10px;margin:16px 0}
 .tile{min-height:clamp(85px,14vh,138px);padding:5px;font-size:clamp(14px,3.4vw,21px);background:#fff7df;color:#12384a;border-color:#ffe1a1}
 .back{background:linear-gradient(135deg,#136d82,#114565);color:#abeced;border-color:#48a6b6}
-.found{background:#164b53;color:#bcf6d7;border-color:#60bfac}
+.reef .card {
+ --flip-ms:240;
+ display:grid; padding:0; border:0; background:transparent; perspective:800px;
+}
+.rotor {
+ display:grid; min-width:0; transform-style:preserve-3d;
+ transition:transform calc(var(--flip-ms) * 1ms) ease-in-out;
+}
+.surface {
+ grid-area:1/1; min-width:0; align-content:center; padding:4px;
+ border:2px solid; border-radius:14px; backface-visibility:hidden;
+ -webkit-backface-visibility:hidden;
+}
+.surface.back { border-color:#48a6b6 }
+.front { transform:rotateY(180deg); background:#fff7df; color:#12384a; border-color:#ffe1a1 }
+.revealed .rotor { transform:rotateY(180deg) }
+.matched .front { background:#164b53; color:#bcf6d7; border-color:#60bfac }
+.matched { cursor:default }
+#score { white-space:pre-wrap }
+@media(prefers-reduced-motion:reduce){ .reef .card { --flip-ms:0 } }
 b{display:block;font-size:1.65em}small{display:block;font-weight:450;color:#b8dae6}
 em{font-style:normal;color:#ffdb91;font-weight:bold}
 .strip{display:flex;gap:1px;margin:8px auto;width:90%;border:1px solid #28536a}
@@ -24,10 +44,27 @@ i{flex:1;height:16px;background:white}i.fill{background:#009c91}
 #message{font-weight:650;color:#ffe2a8}
 [hidden]{display:none!important}
 @media(max-width:540px){main{padding:10px}.grid{gap:6px}.panel{padding:10px}button{padding:9px}.tile{padding:2px;overflow-wrap:anywhere}.grid .grid .tile{font-size:13px}body{font-size:16px}}
+body.reef {
+ --control:#14445a; --control-edge:#72adbf; --action:#9bf3de; --muted:#b8dae6;
+ --focus:#ffd489; background:radial-gradient(ellipse at 80% 0,#176778,transparent 65%),#07283d;
+}
+.reef .ui-shell { max-width:900px }
+.reef .ui-link { color:var(--action) }
+.reef button { min-height:44px; min-width:44px; overflow-wrap:anywhere }
+.reef .tile { min-height:clamp(85px,14vh,138px) }
+.reef .grid > div { min-width:0 }
+.reef .grid .grid .tile { touch-action:manipulation }
+.reef #message { min-height:1.5em }
+@media(max-width:540px) {
+ .reef .ui-shell { padding:10px }
+ .reef .grid .grid .tile { font-size:14px }
+}
 </style>
-<main>
-<header><a data-game-navigation href="index.html">‹ All games</a><button id="sound">Voice off</button></header>
-<section><h1>🐠 Memory Reef</h1><button id="menu" hidden>Change game</button></section>
+<body class="learning-ui reef">
+<main class="ui-shell">
+<div id="announce" role="status" aria-atomic="true" class="ui-sr"></div>
+<header class="ui-nav"><a class="ui-link" data-game-navigation href="./index.html#games">← All games</a><button class="ui-control" id="sound">Voice off</button></header>
+<section><h1>🐠 Memory Reef</h1><button class="ui-control" id="menu" hidden>Change game</button></section>
 <div id="view"></div>
 <small id="save"></small>
 </main>
@@ -35,14 +72,26 @@ i{flex:1;height:16px;background:white}i.fill{background:#009c91}
 <script>
 const $=id=>document.getElementById(id)
 const key='memory-reef-v1'+((window.learningTestMode ?? (new URLSearchParams(location.search).has('test') || new URLSearchParams(location.search).get('mode') === 'test'))?'-test':'')
-let progress={},voice=false,mode=0,level=1,duo=false
+let readFailed=false,progress={},voice=false,mode=0,level=1,duo=false
 function save(){
- try{localStorage.setItem(key,JSON.stringify(progress))
+ try{
+   if(readFailed)throw Error()
+   localStorage.setItem(key,JSON.stringify(progress))
  $('save').textContent='Solo levels saved in this browser.'}
  catch{$('save').textContent='Storage unavailable. Progress lasts for this visit.'}
 }
-try{progress=JSON.parse(localStorage.getItem(key))||{}}catch{}
-save()
+try{
+ const raw=localStorage.getItem(key)
+ const saved=raw==null?{}:JSON.parse(raw)
+ if(!saved||typeof saved!=='object'||Array.isArray(saved))throw Error()
+ for(let j=0;j<6;j++){
+   if(Array.isArray(saved[j]))progress[j]=[...new Set(saved[j].filter(n=>Number.isInteger(n)&&n>=1&&n<=7))]
+ }
+ $('save').textContent='Solo levels saved in this browser.'
+}catch{
+ readFailed=true
+ $('save').textContent='Could not read saved levels. You can still play.'
+}
 function stop(){if(voice) speechSynthesis.cancel()}
 function say(words){
  if(!voice)return
@@ -72,10 +121,11 @@ function face(x){
 }
 const word=x=>x.split(' ').pop().replace('/',' over ')
 function home(){
+ clearTimeout(turnTimer)
  stop();$('menu').hidden=true
  $('view').innerHTML='<p>Choose a dive. Take as long as you like.</p><div class="grid">'+games.map(([icon,name],j)=>`<button onclick="choose(${j})"><b>${icon}</b>${name}<small>${progress[j]?.length||0} of 7 levels complete</small></button>`).join('')+'</div>'
 }
-$('menu').onclick=home
+$('menu').onclick=()=>{home();focusView('.grid button')}
 function choose(j){
  mode=j;level=1
  while(level<7&&progress[j]?.includes(level))level++
@@ -84,13 +134,15 @@ function choose(j){
 function setup(){
  $('menu').hidden=false
  $('view').innerHTML=`<div class="panel"><h2>${games[mode][1]}</h2><p>${games[mode][2]}</p>
- <p>Choose a level</p><div class="row">${Array.from({length:7},(_,i)=>`<button class="${level===i+1?'active':''}" onclick="level=${i+1};setup()">${i+1}${progress[mode]?.includes(i+1)?' ✓':''}</button>`).join('')}</div>
+ <p>Choose a level</p><div class="row">${Array.from({length:7},(_,i)=>`<button aria-pressed="${level===i+1}" class="${level===i+1?'active':''}" onclick="level=${i+1};setup()">${i+1}${progress[mode]?.includes(i+1)?' ✓':''}</button>`).join('')}</div>
  <p>${size()} ${mode===5?'items in order':'pairs'} · No timer</p></div>
- <div class="grid"><button class="go" onclick="start(false)">Solo</button><button onclick="start(true)">Two players</button></div>
+ <div class="grid"><button class="go ui-control ui-primary" onclick="start(false)">Solo</button><button onclick="start(true)">Two players</button></div>
  <p>${mode===5?'Two players each copy the same list on their own side. Finish together.':'Two players take turns on one screen. One point per pair. Swap after every turn.'}</p>`
+ focusView('.active')
 }
 let cards,openCards,player,scores,trail,steps,choices
 function start(two,grow=false){
+ clearTimeout(turnTimer)
  stop();duo=two;player=0;scores=[0,0];openCards=[]
  if(mode===5){
  trail=grow?[...trail,shuffle(reef.filter(x=>!trail.includes(x)))[0]]:shuffle(reef).slice(0,size());choices=shuffle(trail.concat(reef.filter(x=>!trail.includes(x)).slice(0,2)))
@@ -100,49 +152,124 @@ function start(two,grow=false){
  board()
 }
 function title(){return `<section><strong>${games[mode][1]} · Level ${level}</strong><em>${duo?'Two players':'Solo'}</em></section>`}
+function focusView(selector){
+ const target=$('view').querySelector(selector)
+ if(target)target.focus()
+}
+let turnTimer
 function board(){
- let [a,b]=openCards,ready=b!==undefined,match=ready&&cards[a].id===cards[b].id
  $('view').innerHTML=title()+`<p>${games[mode][2]}</p>
- <section>${duo?`Player 1 · ${scores[0]} &nbsp; Player 2 · ${scores[1]}`:`${scores[0]} of ${size()} pairs`}
- <button onclick="peek()">Show pairs</button></section>
- <section><span id="message" role="status">${duo?'Player '+(player+1)+' · ':''}${ready?match?'A pair!':'Try another pair.':a===undefined?'Turn over a card.':'Pick a second card.'}</span>
- <button class="go" ${ready?'':'hidden'} onclick="advance()">Continue ›</button></section>
- <div class="grid" style="--cols:${cards.length===4?2:cards.length<=6?3:4}">${cards.map(({x,done},i)=>{
- let visible=done||openCards.includes(i)
- return `<button class="tile ${done?'found':visible?'':'back'}" onclick="flip(${i})" ${done?'disabled':''}>${visible?face(x):'<b>◇</b>'+ (i+1)}</button>`
- }).join('')}</div>`
+ <section><span id="score"></span><button id="pairs" onclick="peek()">Show pairs</button></section>
+ <div id="message"></div>
+ <div class="grid" style="--cols:${cards.length===4?2:cards.length<=6?3:4}">${cards.map(({x},i)=>
+   `<button id="card-${i}" class="tile card" onclick="flip(${i})">
+     <span class="rotor" aria-hidden="true">
+       <span class="surface back"><b>◇</b>${i+1}</span>
+       <span class="surface front">${face(x)}</span>
+     </span>
+   </button>`
+ ).join('')}</div>`
+ updateBoard()
+ focusView(openCards.length?'#card-'+openCards[0]:'.card:not(:disabled)')
+}
+function updateBoard(){
+ const [a,b]=openCards
+ const ready=b!==undefined
+ const message=ready?(cards[a].id===cards[b].id?'A pair!':'Try another pair.'):
+   a===undefined?'Turn over a card.':'Pick a second card.'
+ $('score').textContent=duo?`Player 1 · ${scores[0]}    Player 2 · ${scores[1]}`:`${scores[0]} of ${size()} pairs`
+ $('pairs').disabled=ready
+ $('message').textContent=(duo?'Player '+(player+1)+' · ':'')+message
+ const last=openCards.at(-1)
+ $('announce').textContent=(last===undefined?'':'Card '+(last+1)+', '+word(cards[last].x)+'. ')+$('message').textContent
+ cards.forEach(({x,done},i)=>{
+   const button=$('card-'+i)
+   const visible=done||openCards.includes(i)
+   button.classList.toggle('revealed',visible)
+   button.classList.toggle('matched',!!done)
+   button.disabled=!!done
+   button.setAttribute('aria-label',`Card ${i+1}, ${visible?word(x):'face down'}${done?', matched':''}`)
+ })
 }
 function flip(i){
- if(cards[i].done)return
+ if(openCards.length===2||!cards[i]||cards[i].done)return
  if(openCards.includes(i)){say(word(cards[i].x));return}
- if(openCards.length===2)return
- openCards.push(i);board();say(word(cards[i].x))
+ openCards.push(i)
+ updateBoard()
+ $('card-'+i).focus({preventScroll:true})
+ say(word(cards[i].x))
+ if(openCards.length===2){
+   const match=cards[openCards[0]].id===cards[i].id
+   const flipMs=parseFloat(getComputedStyle($('card-'+i)).getPropertyValue('--flip-ms'))
+   turnTimer=setTimeout(advance,flipMs+(match?300:1000))
+ }
 }
 function advance(){
- let [a,b]=openCards
- if(cards[a].id===cards[b].id){cards[a].done=cards[b].done=true;scores[player]++}
+ clearTimeout(turnTimer)
+ if(openCards.length!==2)return
+ const [a,b]=openCards
+ const hadFocus=document.activeElement.classList.contains('card')
+ if(cards[a].id===cards[b].id){
+   cards[a].done=cards[b].done=true
+   scores[player]++
+ }
+ openCards=[]
  if(cards.every(c=>c.done))return finish()
- openCards=[];if(duo)player=1-player;board()
+ if(duo)player=1-player
+ updateBoard()
+ if(hadFocus&&cards[b].done)focusView('.card:not(:disabled)')
 }
 function peek(){
- $('view').innerHTML=title()+'<p>Tap a pair to hear it with voice on.</p><button class="go" onclick="board()">Back to cards</button><div class="grid">'+games[mode][3].map((pair,id)=>cards.some(c=>c.id===id&&!c.done)?`<button onclick="say(games[mode][3][${id}].map(word).join(', '))">${pair.join(' · ')}</button>`:'').join('')+'</div>'
+ if(openCards.length===2)return
+ $('view').innerHTML=title()+'<p>Tap a pair to hear it with voice on.</p><button class="go ui-control ui-primary" onclick="board()">Back to cards</button><div class="grid">'+games[mode][3].map((pair,id)=>cards.some(c=>c.id===id&&!c.done)?`<button onclick="say(games[mode][3][${id}].map(word).join(', '))">${pair.join(' · ')}</button>`:'').join('')+'</div>'
+ focusView('.go')
 }
 function readList(){if(!voice&&window.speechSynthesis){voice=true;$('sound').textContent="Voice on"}say('I bought, '+trail.map(word).join(', '))}
 function preview(){
- $('view').innerHTML=title()+'<p>I went to the reef shop and bought…</p><div class="panel">'+trail.map((x,i)=>(i+1)+'. '+x).join('<br>')+'</div><section><button id="listen" onclick="readList()">Read aloud</button><button class="go" onclick="copyList()">Hide and play ›</button></section>'
+ $('view').innerHTML=title()+'<p>I went to the reef shop and bought…</p><div class="panel">'+trail.map((x,i)=>(i+1)+'. '+x).join('<br>')+'</div><section><button id="listen" onclick="readList()">Read aloud</button><button class="go ui-control ui-primary" onclick="copyList()">Hide and play ›</button></section>'
  $('listen').hidden=!window.speechSynthesis
  if(voice)readList()
+ focusView('.go')
 }
 function copyList(update){
  const previous=Number.isInteger(update)?$('side'+update):null
- const markup=title()+'<section><p>Tap the items in order.</p><button onclick="preview()">See list again</button></section><div class="grid" style="--cols:'+steps.length+'">'+steps.map((n,p)=>`<div id="side${p}">${duo?'Player '+(p+1):'Basket'} · ${n}/${size()}<p id="hint${p}" role="status">${n===size()?'Complete ✓':n?'Last was '+trail[n-1]:'What came first?'}</p><div class="grid" style="--cols:${duo?2:3}">${choices.map((x,i)=>`<button class="tile" style="min-height:74px" onclick="pick(${p},${i})" ${n===size()?'disabled':''}>${face(x)}</button>`).join('')}</div></div>`).join('')+'</div>'
+ const markup=title()+'<section><p>Tap the items in order.</p><button onclick="preview()">See list again</button></section><div class="grid" style="--cols:'+steps.length+'">'+steps.map((n,p)=>`<div id="side${p}">${duo?'Player '+(p+1):'Basket'} · ${n}/${size()}<p id="hint${p}" role="status">${n===size()?'Complete ✓':n?'Last was '+trail[n-1]:'What came first?'}</p><div class="grid" style="--cols:${duo?2:3}">${choices.map((x,i)=>`<button class="tile" style="min-height:74px" data-basket="${p}" data-item="${i}" onclick="pick(${p},${i})" ${n===size()?'disabled':''}>${face(x)}</button>`).join('')}</div></div>`).join('')+'</div>'
  if(previous){
    const temp=document.createElement('div')
    temp.innerHTML=markup
+   const index=[...previous.querySelectorAll('button')].indexOf(document.activeElement)
    previous.replaceWith(temp.querySelector('#side'+update))
- }else $('view').innerHTML=markup
+   const side=$('side'+update)
+   $('announce').textContent=(duo?'Player '+(update+1)+'. ':'')+$('hint'+update).textContent
+   if(index>=0){
+     const button=side.querySelectorAll('button')[index]
+     if(!button.disabled)button.focus({preventScroll:true})
+     else focusView('.tile:not(:disabled)')
+   }
+ }else { $('view').innerHTML=markup; focusView('.tile:not(:disabled)') }
+}
+// A browser can suppress both click events during a two-finger tap.
+const touches=new Map()
+$('view').addEventListener('touchstart',event=>{
+ for(const touch of event.changedTouches){
+   const button=touch.target.closest('button[data-basket]:enabled')
+   if(button)touches.set(touch.identifier,{button,x:touch.clientX,y:touch.clientY})
+ }
+},{passive:true})
+for(const type of ['touchcancel','touchend']){
+ $('view').addEventListener(type,event=>{
+   for(const touch of event.changedTouches){
+     const start=touches.get(touch.identifier)
+     touches.delete(touch.identifier)
+     if(!start||type==='touchcancel')continue
+     if(event.cancelable)event.preventDefault()
+     if(!start.button.isConnected||Math.hypot(touch.clientX-start.x,touch.clientY-start.y)>14)continue
+     pick(Number(start.button.dataset.basket),Number(start.button.dataset.item))
+   }
+ },{passive:false})
 }
 function pick(p,i){
+ if(steps[p]>=size())return
  let x=choices[i];say(word(x))
  if(x!==trail[steps[p]]){$('hint'+p).textContent='Look for '+trail[steps[p]];return}
  steps[p]++
@@ -155,8 +282,11 @@ function finish(){
  save()
  }
  let result=!duo?'Level complete!':mode===5?'Both baskets full!':(scores[0]===scores[1]?'Draw!':'Player '+(scores[0]>scores[1]?1:2)+' wins!')+' '+scores.join(' – ')
- $('view').innerHTML=title()+`<div class="panel"><h2>🌊 ${result}</h2><p>${mode===5?trail.join(' → '):'You found all '+size()+' pairs.'}</p></div><section><button onclick="start(duo)">Play again</button><button onclick="setup()">Levels</button>${level<7?'<button class="go" onclick="level++;start(duo,true)">Next level ›</button>':'<button class="go" onclick="home()">Choose another dive</button>'}</section>`
+ $('view').innerHTML=title()+`<div class="panel"><h2>🌊 ${result}</h2><p>${mode===5?trail.join(' → '):'You found all '+size()+' pairs.'}</p></div><section><button onclick="start(duo)">Play again</button><button onclick="setup()">Levels</button>${level<7?'<button class="go ui-control ui-primary" onclick="level++;start(duo,true)">Next level ›</button>':'<button class="go ui-control ui-primary" onclick="home()">Choose another dive</button>'}</section>`
+ $('announce').textContent=result
+ focusView('.go')
 }
 home()
 </script>
+</body>
 </html>

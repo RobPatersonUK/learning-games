@@ -6,31 +6,27 @@
 <meta name="theme-color" content="#16152e">
 <title>Simplify fractions · Dexter’s Learning Games</title>
 <script src="./game-navigation.js?v=2"></script>
-<style>
-html { background:#121226; }
-body { max-width:1050px; margin:auto; padding:14px; }
-</style>
+<link rel="stylesheet" href="./learning-ui.css">
 </head>
-<body>
-<div id="fraction-hops">
-  <header>
-    <span class="brand">Dexter’s Learning Games</span>
-    <a class="home-link" href="./index.html#tools" data-game-navigation>← Back to index</a>
+<body class="learning-ui">
+<div id="fraction-hops" class="ui-shell">
+  <header class="ui-row ui-top">
+    <a class="ui-link" href="./index.html#tools" data-game-navigation>← All tools</a>
   </header>
   <main id="fh-tools">
     <h1>Simplify fractions</h1>
-    <section class="board" aria-labelledby="fh-line-title">
-      <div class="board-header">
-        <div>
+    <section class="ui-panel" aria-labelledby="fh-line-title">
+      <div class="ui-row ui-top">
+        <div class="instructions">
           <h2 id="fh-line-title">Number line</h2>
-          <p id="fh-hint" aria-live="polite"></p>
+          <p class="ui-status ui-hint" id="fh-hint" aria-live="polite"></p>
         </div>
-        <div class="setup">
+        <div class="ui-row">
           <div class="fraction-input" role="group" aria-label="Fraction">
-            <input id="fh-n" aria-label="Numerator" type="number" min="0" max="36" value="8" required>
-            <input id="fh-d" aria-label="Denominator" type="number" min="1" max="36" value="12" required>
+            <input class="ui-control" id="fh-n" aria-label="Numerator" type="number" min="0" max="36" value="8" required>
+            <input class="ui-control" id="fh-d" aria-label="Denominator" type="number" min="1" max="36" value="12" required>
           </div>
-          <button type="button" id="fh-random">Random fraction</button>
+          <button class="ui-control" type="button" id="fh-random">Random fraction</button>
         </div>
       </div>
       <div class="fraction-strips">
@@ -38,12 +34,15 @@ body { max-width:1050px; margin:auto; padding:14px; }
         <div id="fh-building-strip"></div>
       </div>
       <div class="timeline-layout" id="fh-timeline">
-        <button type="button" id="fh-restart" aria-label="Restart hops" title="Restart hops">↻</button>
         <div class="timeline" id="fh-scroll" role="region" aria-label="Scrollable number lines">
           <div class="track" id="fh-track">
             <svg id="fh-line" role="img" height="176"></svg>
             <div class="values" id="fh-values"></div>
           </div>
+        </div>
+        <div class="ui-row">
+          <button class="ui-control" type="button" id="fh-restart" aria-describedby="restart-help">↻ Restart hops</button>
+          <span id="restart-help">Keep this fraction and clear the hops.</span>
         </div>
       </div>
       <p class="sr-text" id="fh-status" role="status"></p>
@@ -52,41 +51,19 @@ body { max-width:1050px; margin:auto; padding:14px; }
 </div>
 <style>
 #fraction-hops {
-  color-scheme: dark;
-  --ink: light-dark(#1e2040,#f6f1ff);
-  --sub: light-dark(#505574,#b8b7d1);
-  --page: light-dark(#f5f4ff,#171529);
-  --panel: light-dark(#fff,#232039);
-  --edge: light-dark(#dedbf0,#403b5b);
-  --accent: light-dark(#5339bd,#c5b7ff);
-  --on-accent: light-dark(#fff,#241254);
-  --soft: light-dark(#eeebff,#33294f);
-  --num: light-dark(#4e37ba,#c5aeff);
-  --den: light-dark(#087467,#75decd);
-  --good: light-dark(#e6f6ec,#183d32);
-  --warn: light-dark(#fff2d7,#44341d);
-  --range: light-dark(#e0d8ff,#463568);
-  overflow:hidden; border:1px solid var(--edge); border-radius:20px;
-  background:var(--page); color:var(--ink); font: 15px/1.45 system-ui,sans-serif;
+  --sub:var(--muted);
+  --accent:#d5caff;
+  --soft:#33294f;
+  --num:#c5aeff;
+  --den:#75decd;
+  --warn:#44341d;
+  --range:#463568;
 }
-#fraction-hops * { box-sizing:border-box }
-#fraction-hops [hidden] { display:none !important }
-#fraction-hops header { display:flex; flex-wrap:wrap; align-items:center; gap:12px 28px; background:var(--panel); border-bottom:1px solid var(--edge); padding:14px clamp(14px,4vw,36px) }
-#fraction-hops .brand { font-weight:750; letter-spacing:-.025em }
-#fraction-hops nav { display:flex; gap:6px }
-#fraction-hops nav button { border-color:transparent }
-#fraction-hops main { padding:16px clamp(14px,4vw,36px) 18px }
-#fraction-hops h1 { margin:0 0 12px; font-size:clamp(25px,4vw,38px); line-height:1.1; letter-spacing:-.045em }
-#fraction-hops h2 { margin:0; font-size:19px }
-#fraction-hops p { margin:3px 0; color:var(--sub) }
-#fraction-hops .eyebrow { color:var(--accent); font-weight:750; font-size:11px; letter-spacing:.13em; margin-bottom:7px }
-#fraction-hops .setup { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 }
-#fraction-hops input,#fraction-hops button { border:1px solid var(--edge); border-radius:10px; min-height:44px; background:var(--panel); color:var(--ink); font:inherit; padding:8px 12px }
-#fraction-hops input { width:76px; font-size:19px; text-align:center; font-weight:700 }
-#fraction-hops button { font-weight:650 }
-#fraction-hops button:hover { border-color:var(--accent) }
-#fraction-hops button[aria-pressed="true"],#fraction-hops .primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent) }
-#fraction-hops .board { border:1px solid var(--edge); border-radius:16px; background:var(--panel); padding:clamp(12px,2.5vw,22px) }
+#fraction-hops h2 { margin:0; font-size:1.25rem }
+#fraction-hops .instructions { flex:1 1 22rem }
+#fh-hint { margin:4px 0; min-height:3em }
+#restart-help { color:var(--muted); font-size:1rem }
+#fh-scroll { margin-block:12px }
 #fh-line { display:block; width:100%; pointer-events:none }
 #fh-line text { font:12px system-ui,sans-serif; fill:var(--sub) }
 #fh-line .axis { stroke:var(--sub); stroke-width:1 }
@@ -94,18 +71,14 @@ body { max-width:1050px; margin:auto; padding:14px; }
 #fh-line .den { --mark:var(--den) }
 #fh-line .target { fill:var(--mark) }
 #fh-line .hop { stroke:var(--mark); stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round }
-#fraction-hops .home-link { color:var(--accent); padding:10px 0; font-weight:650 }
 #fh-line .reached { filter:drop-shadow(0 0 5px var(--mark)); }
 #fh-line .halo { opacity:.28 }
 @keyframes target-glow { from { opacity:.85 } to { opacity:.28 } }
-#fraction-hops .board-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px }
 #fraction-hops .fraction-input { display:grid; gap:2px; margin-right:4px }
-#fraction-hops .fraction-input input { width:55px; min-height:28px; padding:1px 4px; font-size:16px }
-#fraction-hops .timeline-layout { display:grid; grid-template-columns:44px minmax(0,1fr); gap:4px; margin-top:6px }
-#fraction-hops #fh-restart { align-self:start; margin-top:66px; width:44px; padding:0; font-size:23px; line-height:1 }
+#fraction-hops .fraction-input input { width:55px; min-height:44px; padding:2px; text-align:center }
 #fraction-hops .fraction-strips { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:10px }
 #fraction-hops .strip-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; font-weight:650 }
-#fraction-hops .strip-fraction { display:inline-grid; text-align:center; min-width:22px; font-size:13px; line-height:1.1 }
+#fraction-hops .strip-fraction { display:inline-grid; text-align:center; min-width:22px; font-size:1rem; line-height:1.1 }
 #fraction-hops .strip-fraction span:first-child { border-bottom:1px solid currentColor; padding-bottom:2px }
 #fraction-hops .strip-fraction span:last-child { padding-top:2px }
 #fraction-hops .fraction-wholes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr)); gap:5px 8px }
@@ -125,12 +98,11 @@ body { max-width:1050px; margin:auto; padding:14px; }
 #fraction-hops .track { position:relative; --unit:44px }
 #fraction-hops .values { position:absolute; top:66px; left:0; right:0; display:flex; padding:0 4px }
 #fraction-hops .value { display:grid; flex:none; place-items:center; width:var(--unit); height:44px; min-height:44px; border:0; border-radius:0; padding:0; color:var(--sub); background:transparent; font-variant-numeric:tabular-nums }
-#fraction-hops button.value { background:var(--range); color:var(--accent); text-decoration:underline; text-underline-offset:3px }
+#fraction-hops button.value { font:inherit; cursor:pointer; background:var(--range); color:var(--accent); text-decoration:underline; text-underline-offset:3px }
 #fraction-hops button.value:hover { box-shadow:inset 0 0 0 2px var(--accent) }
 #fraction-hops .start { border-radius:10px 0 0 10px }
 #fraction-hops .end { border-radius:0 10px 10px 0 }
 #fraction-hops .start.end { border-radius:10px }
-#fraction-hops button.value[aria-pressed="true"] { border-radius:10px; background:var(--accent); color:var(--on-accent) }
 #fraction-hops .value:focus-visible { outline-offset:-3px; z-index:1 }
 #fraction-hops .sr-text { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 @media (prefers-reduced-motion:no-preference) {
@@ -280,14 +252,20 @@ body { max-width:1050px; margin:auto; padding:14px; }
 
   function updateHint() {
     const hint = get('hint');
+    hint.classList.remove('ui-success');
     if (!hop) {
-      hint.textContent = limit() >= 2 ? 'Choose a highlighted number to make your first hop.' : '';
+      hint.textContent = limit() >= 2 ? 'Choose a highlighted number to make your first hop.' : 'There is no common factor greater than 1.';
     } else if (missed !== null) {
       hint.textContent = 'That’s not the next landing. Keep counting in ' + hop + 's.';
     } else if (step < lastStep()) {
       hint.textContent = 'Count in ' + hop + 's. Tap the next landing.';
     } else {
-      hint.textContent = 'Tap ↻ to start again.';
+      if (n % hop === 0 && d % hop === 0) {
+        hint.classList.add('ui-success');
+        hint.textContent = 'Both lines landed exactly. ' + n + '/' + d + ' = ' + n/hop + '/' + d/hop + '.';
+      } else {
+        hint.textContent = 'A hop went past a target. Restart hops and try another size.';
+      }
     }
   }
 
@@ -308,7 +286,10 @@ body { max-width:1050px; margin:auto; padding:14px; }
     get('timeline').hidden = !valid;
     get('original-strip').parentElement.hidden = !valid;
     if (!valid) {
-      get('hint').textContent = 'Enter a whole number in each field. The bottom number must be at least 1.';
+      get('hint').classList.remove('ui-success');
+      get('hint').textContent = !nInput.validity.valid
+        ? 'Enter a whole number from 0 to 36 on top.'
+        : 'Enter a whole number from 1 to 36 on the bottom.';
       get('status').textContent = '';
       return;
     }

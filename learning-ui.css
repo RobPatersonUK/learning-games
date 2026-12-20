@@ -1,0 +1,95 @@
+/* Opt in on a wrapper. Put theme overrides on that wrapper after this sheet. */
+.learning-ui {
+  --page: #121226;
+  --panel: #232343;
+  --edge: #484676;
+  --ink: #f5f1ff;
+  --muted: #c8c3e7;
+  --control: #37345d;
+  --control-edge: #8b86bd;
+  --action: #8effbb;
+  --on-action: #121226;
+  --focus: #ffe17c;
+  --hint: #ffdf79;
+  --success: #8effbb;
+  color-scheme: dark;
+  font: 1.125rem/1.5 system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  margin: 0;
+}
+.learning-ui, .learning-ui * { box-sizing: border-box }
+.learning-ui [hidden] { display: none !important }
+.learning-ui .ui-shell { max-width: 1050px; margin: auto; padding: 14px }
+.learning-ui .ui-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px }
+.learning-ui .ui-top { justify-content: space-between }
+.learning-ui h1 { font-size: clamp(1.5rem, 4vw, 2.25rem); margin: 8px 0 }
+.learning-ui .ui-panel {
+  background: var(--panel);
+  border: 2px solid var(--edge);
+  border-radius: 16px;
+  padding: 16px;
+  margin-block: 12px;
+}
+.learning-ui a { color: var(--muted) }
+.learning-ui .ui-link { display: inline-flex; align-items: center; min-height: 44px }
+.learning-ui .ui-control {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 2px solid var(--control-edge);
+  border-radius: 10px;
+  background: var(--control);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.learning-ui .ui-primary { background: var(--action); color: var(--on-action); border-color: var(--action) }
+.learning-ui .ui-control:disabled { cursor: default; opacity: .65 }
+.learning-ui .ui-control:enabled:hover { border-color: var(--focus) }
+.learning-ui :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+.learning-ui .ui-status { min-height: 1.5em; font-weight: 650 }
+.learning-ui .ui-hint { color: var(--hint) }
+.learning-ui .ui-success { color: var(--success) }
+
+/* Launcher and activity navigation */
+.learning-ui .ui-control:is(a) { display:inline-flex; align-items:center; text-decoration:none }
+.learning-ui .ui-control:is(a):hover { border-color:var(--focus) }
+.learning-ui .ui-control[aria-current="true"] {
+  background:var(--action);
+  color:var(--on-action);
+  border-color:var(--action);
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+.learning-ui input.ui-control { cursor:text }
+.learning-ui #test-mode {
+  background:var(--focus);
+  color:var(--on-action);
+  padding:4px 10px;
+  border-radius:8px;
+  font-size:1rem;
+  font-weight:700;
+  order:1;
+}
+.learning-ui .ui-link { font-weight:650; text-underline-offset:4px }
+.learning-ui .ui-link:hover { color:var(--focus) }
+.learning-ui .ui-row > * { min-width:0 }
+.learning-ui .ui-row > .ui-control { min-width:44px }
+
+/* Game navigation and accessible status messages */
+.learning-ui .ui-nav { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
+.learning-ui .ui-sr {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+.learning-ui .ui-control[aria-pressed=true] { border-color:var(--focus) }
+.learning-ui .ui-control:focus-visible { outline:3px solid var(--focus); outline-offset:3px }
+@media (prefers-reduced-motion:reduce) {
+  .learning-ui .health span { transition:none }
+}

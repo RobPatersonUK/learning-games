@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#101931">
 <title>Dexter’s Fraction Circuit</title>
 <script src="./game-navigation.js?v=2"></script>
-<script src="./fraction-circuit.js?v=2" defer></script>
+<script src="./fraction-circuit.js?v=3" defer></script>
+<link rel="stylesheet" href="./learning-ui.css">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#101931;--panel:#192743;--line:#425475;--ink:#f4f7ff;--muted:#c0cee6;--green:#86efd0;--gold:#ffdb85;font:100% system-ui,sans-serif}
@@ -45,15 +46,26 @@ progress{width:100%;height:10px;accent-color:var(--green)}
 [hidden]{display:none!important}
 @media(max-width:740px){.layout{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.rover{transition:none}}
+body.circuit-theme {
+  --page:#101931; --panel:#192743; --ink:#f4f7ff; --muted:#c0cee6;
+  --action:#86efd0; --control:#233657; --control-edge:#91a8ce;
+  background:radial-gradient(ellipse at top,#25375c,var(--page) 60%);
+}
+.circuit-theme .ui-link { color:var(--action) }
+.circuit-theme .ui-shell { overflow-wrap:anywhere }
+.circuit-theme .stage button { min-height:44px }
+.circuit-theme select { width:100%; min-height:44px }
+.circuit-theme .layout > * { min-width:0 }
+.circuit-theme h1 { letter-spacing:-.025em }
 </style>
 </head>
-<body>
-<main>
+<body class="learning-ui circuit-theme">
+<main class="ui-shell">
 <header>
-  <a data-game-navigation href="./index.html">Dexter’s Learning Games</a>
+  <a class="ui-link" data-game-navigation href="./index.html#games">← All games</a>
   <span id="test-mode" class="test-mode" hidden>Test mode</span>
   <h1>Fraction Circuit</h1>
-  <p>Charge your rover with fractions and prove your skills at the checkpoint.</p>
+  <p>Charge at least four of the five cells. Then answer one checkpoint question without a hint.</p>
 </header>
 <div class="layout">
   <section class="panel" aria-label="Play Fraction Circuit">
@@ -75,10 +87,10 @@ progress{width:100%;height:10px;accent-color:var(--green)}
       <h2 id="prompt" tabindex="-1"></h2>
       <div id="model"></div>
       <div class="choices" id="choices"></div>
-      <p class="feedback" id="feedback" role="status"></p>
+      <p class="feedback ui-status" id="feedback" role="status"></p>
       <div class="actions">
-        <button type="button" id="next" class="primary" hidden>Next question</button>
-        <button type="button" id="hint">Show hint</button>
+        <button type="button" id="next" class="primary ui-control ui-primary" hidden>Next question</button>
+        <button type="button" class="ui-control" id="hint">Show hint</button>
       </div>
     </div>
   </section>

@@ -7,53 +7,58 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./bubble-home-screen.png">
 <meta name="theme-color" content="#16152e">
 <title>Dexter’s Learning Games</title>
+<link rel="stylesheet" href="./learning-ui.css">
 <style>
-
-:root{font-family:system-ui,-apple-system,sans-serif;color:#f5f1ff;background:#121226}*{box-sizing:border-box}body{margin:0}main{max-width:1050px;margin:auto;padding:14px}h1{font-size:clamp(22px,4vw,36px);margin:5px 0}.sub{color:#c8c3e7}.panel{background:#232343;border:2px solid #484676;border-radius:16px;padding:13px;margin:12px 0}.top{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}button,select{font:inherit;border-radius:10px;border:2px solid #8b86bd;background:#37345d;color:white;padding:10px 12px;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #ffe17c}button:active{transform:scale(.98)}.battle{display:flex;align-items:center;justify-content:space-around;gap:12px;min-height:125px;background:linear-gradient(#242347,#363058);border-radius:12px;text-align:center}.sprite{font-size:44px;line-height:1.2}.monster{font-size:58px}.health{height:12px;background:#5e3148;border-radius:10px;overflow:hidden;margin:8px 0}.health span{display:block;background:#ff6b91;height:100%;transition:width .4s}.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.controls label{display:flex;align-items:center;gap:6px}.controls input{width:22px;height:22px}.track{margin:18px 0}.trackhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.scroll{overflow-x:auto;touch-action:pan-x;border:1px solid #54507b;border-radius:12px;background:#181831;padding:8px 0}.line{display:block;height:150px;max-width:none}.tick{cursor:pointer;touch-action:manipulation}.tick:focus{outline:none}.tick:focus-visible rect{stroke:#fff;stroke-width:3}.result{font-size:19px;font-weight:700;min-height:30px}.hint{color:#ffdf79}.success{color:#8effbb}.small{font-size:13px;color:#c8c3e7}.pill{padding:4px 9px;border-radius:20px;background:#48416b}.footer{display:flex;gap:10px;flex-wrap:wrap}.screenreader{position:absolute;left:-9999px}@media(max-width:600px){.sprite{font-size:34px}.monster{font-size:44px}.panel{padding:10px}.battle{min-height:105px}}
-
-.games {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
-.game {display:block;color:inherit;text-decoration:none;padding:20px;margin:0}
-.game:hover,.game:focus-visible {border-color:#ffe17c;outline:none}
-.game h2 {margin:0 0 8px;font-size:21px}
-.game p {margin:0}
-[hidden] {display:none !important}
-.sections {display:flex;gap:8px;margin-top:8px}
-.sections a {color:inherit;text-decoration:none;padding:10px 14px;border-radius:10px;border:2px solid #484676}
-.sections a:hover,.sections a:focus-visible {border-color:#ffe17c}
-.sections a[aria-current="true"] {background:#48416b;border-color:#8b86bd}
+.games {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));
+  gap:12px;
+  scroll-margin-top:16rem;
+}
+.games .game { margin:0; text-decoration:none; border-color:var(--control-edge) }
+.games .game:hover, .games .game:focus-visible { border-color:var(--focus) }
+.game h2 { margin:0 0 8px; font-size:1.3rem; color:var(--ink) }
+.game p { margin:0 }
 </style>
 </head>
-<body>
-<main>
-  <header class="panel"><h1>Dexter’s Learning Games</h1><nav class="sections" aria-label="App sections">
-    <a href="#games" aria-current="true">Games</a>
-    <a href="#tools">Tools</a>
-  </nav></header>
+<body class="learning-ui">
+<main class="ui-shell">
+  <header class="ui-panel ui-row ui-top">
+    <h1>Dexter’s Learning Games</h1>
+    <nav class="sections ui-row" aria-label="App sections">
+      <a class="ui-control" href="#games" aria-current="true">Games</a>
+      <a class="ui-control" href="#tools">Tools</a>
+    </nav>
+  </header>
   <nav class="games" id="games" aria-label="Games">
-    <a data-game-navigation class="game panel" href="fireball-battle.html">
-      <h2>🔥 Fireball Battle</h2>
+    <a data-game-navigation class="game ui-panel" href="fireball-battle.html">
+      <h2><span aria-hidden="true">🔥</span> Fireball Battle</h2>
       <p>Find the first shared bounce. Practise lowest common multiples (LCM).</p>
     </a>
-    <a data-game-navigation class="game panel" href="memory-reef.html">
-      <h2>🐠 Memory Reef</h2>
+    <a data-game-navigation class="game ui-panel" href="memory-reef.html">
+      <h2><span aria-hidden="true">🐠</span> Memory Reef</h2>
       <p>Find pairs or remember a trail. Dive solo or play together.</p>
     </a>
-    <a data-game-navigation class="game panel" href="factor-forge.html">
-      <h2>⚡ Factor Forge</h2>
+    <a data-game-navigation class="game ui-panel" href="factor-forge.html">
+      <h2><span aria-hidden="true">⚡</span> Factor Forge</h2>
       <p>Find the biggest bundle that fits both colours. Practise highest common factors (HCF).</p>
     </a>
-    <a data-game-navigation class="game panel" href="peep-hop.html">
-      <h2>🐤 Peep Hop</h2>
+    <a data-game-navigation class="game ui-panel" href="peep-hop.html">
+      <h2><span aria-hidden="true">🐤</span> Peep Hop</h2>
       <p>Hop to the answer. Practise times tables and missing factors.</p>
     </a>
-    <a data-game-navigation class="game panel" href="fraction-circuit.html">
-      <h2>🛰️ Fraction Circuit</h2>
+    <a data-game-navigation class="game ui-panel" href="fraction-circuit.html">
+      <h2><span aria-hidden="true">🛰️</span> Fraction Circuit</h2>
       <p>Charge a rover, clear checkpoints and master KS2 and KS3 fractions.</p>
+    </a>
+    <a data-game-navigation class="game ui-panel" href="typing-battle.html">
+      <h2><span aria-hidden="true">⌨️</span> Typing Battle</h2>
+      <p>Type to cast spells or practise at your own pace.</p>
     </a>
   </nav>
   <nav class="games" id="tools" aria-label="Tools" hidden>
-    <a data-game-navigation class="game panel" href="simplify-fractions.html">
-      <h2>Simplify fractions</h2>
+    <a data-game-navigation class="game ui-panel" href="simplify-fractions.html">
+      <h2><span aria-hidden="true">📏</span> Simplify fractions</h2>
       <p>Count in equal hops to find common factors.</p>
     </a>
   </nav>

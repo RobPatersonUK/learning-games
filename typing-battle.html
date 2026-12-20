@@ -1,0 +1,1479 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dexter’s Typing Battle</title>
+<script src="./game-navigation.js?v=2"></script>
+<style>
+.home-nav { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:8px }
+.home-nav a { color:#c8c3e7; display:inline-flex; min-height:44px; align-items:center; font-weight:650 }
+#test-mode { background:#ffe17c; color:#121226; border-radius:8px; padding:4px 10px; font-weight:700 }
+*{box-sizing:border-box}body{margin:0;background:#10131f;color:#f6f3ff;font:16px system-ui,sans-serif}main{max-width:1480px;margin:auto;padding:18px 22px}h1{font-size:clamp(30px,6vw,58px);letter-spacing:-.055em;margin:0 0 16px}p{line-height:1.45}.hud,.controls{display:flex;justify-content:space-between;gap:16px;align-items:center}.hud>div{width:42%}.hud>div:last-child{text-align:right}progress{display:block;width:100%;height:17px;accent-color:#69e8bb}.hud>div:last-child progress{accent-color:#ffa274}.arena{position:relative;overflow:hidden;height:320px;margin:14px 0;background:radial-gradient(ellipse at 50% 100%,#35325a,#191c32 68%);border:1px solid #454564;border-radius:22px}.fighter{position:absolute;top:52%;transform:translateY(-50%);font-size:clamp(28px,7vw,72px);z-index:1}.dexter{left:12px}.rival{right:12px}.line{position:absolute;top:22%;bottom:20%;border-left:2px dashed #69e8bb77}.card{position:absolute;top:52%;left:0;width:58px;height:72px;display:grid;align-content:center;justify-items:center;gap:3px;border-radius:11px;background:#303651;color:#f6f3ff;border:2px solid #646a8a;font:bold 27px ui-monospace,monospace}.card small{font:bold 11px system-ui;letter-spacing:.05em}.card.next{outline:3px solid #69e8bb;outline-offset:3px}.card.shift{background:#6d336a;border-color:#ffbbf4}.card.space{font-size:15px;color:#aeb6d1}.shot,.card.space.shot{color:#171829;background:#69e8bb;border-color:#69e8bb;z-index:2}.hurt{animation:hurt .24s}@keyframes hurt{50%{filter:brightness(2);scale:1.18}}button{border:0;border-radius:10px;font:700 16px system-ui;padding:12px 16px;background:#69e8bb;color:#10131f;cursor:pointer}button:disabled{opacity:.55;cursor:default}button:focus-visible{outline:3px solid white;outline-offset:3px}.controls>div{display:flex;gap:10px;flex-wrap:wrap}#status{min-height:3em;margin:10px 0}kbd{border:1px solid #78748c;border-bottom-width:3px;border-radius:5px;padding:1px 6px}#lesson{font-weight:700;color:#bcecdc;text-align:center}
+.hud progress{appearance:none;height:24px;margin-top:6px;border:2px solid #656987;border-radius:8px;overflow:hidden;background:#21243a}.hud progress::-webkit-progress-bar{background:#21243a}.hud progress::-webkit-progress-value{background:#69e8bb;transition:width .18s}.hud progress::-moz-progress-bar{background:#69e8bb}.hud>div:last-child progress::-webkit-progress-value{background:#ffa274}.hud>div:last-child progress::-moz-progress-bar{background:#ffa274}.hud span{font-variant-numeric:tabular-nums;font-weight:700}
+.word-flash{position:absolute;top:16px;left:0;width:100%;text-align:center;pointer-events:none;color:#efffff;font-size:clamp(25px,6vw,48px);font-weight:900;text-shadow:0 0 8px #76ffe4,0 0 22px #38ebd2;opacity:0}.word-flash.lit{animation:neon 1.4s ease-out}@keyframes neon{0%,70%{opacity:1}100%{opacity:0}}
+.settings{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:0 0 18px}.settings select{font:inherit;color:inherit;background:#252940;border:1px solid #78748c;border-radius:6px;padding:6px}.arena .gem{position:absolute;z-index:4;left:0;top:0;width:54px;height:54px;padding:0;border-radius:50%;touch-action:manipulation;font-size:24px;background:#d1ff8a;box-shadow:0 0 16px #a6ff70}.arena .gem.skip{background:#ffd477;box-shadow:0 0 16px #ffc25c;font-size:19px}.arena .gem:disabled{cursor:default}.card.next{z-index:3}
+dialog{color:inherit;background:#22263d;border:1px solid #646a8a;border-radius:18px;padding:24px;max-width:min(480px,90vw)}dialog::backdrop{background:#080912ba}dialog details{margin:0 0 18px}dialog summary{cursor:pointer;font-weight:700}dialog h2{margin-top:0}.controls .options{background:#303651;color:#f6f3ff}
+.line.launch{border-color:#ffa274aa}.word-flash.counting{opacity:1;animation:none;z-index:5}
+.combo-effect{position:absolute;top:58%;left:0;width:100%;z-index:4;pointer-events:none;visibility:hidden;text-align:center;color:#fff3c5;font-size:clamp(24px,5vw,46px);font-weight:900;text-shadow:0 0 8px #ffdf71,0 0 calc(9px + 3px * var(--heat,1)) #ff4725}.combo-effect.active,.combo-effect.release{visibility:visible}.combo-effect::after{content:"";display:block;margin:0 auto;width:36%;height:calc(3px + 1px * var(--heat,1));border-radius:50%;background:#fff1ab;box-shadow:0 0 calc(6px + 3px * var(--heat,1)) #ff752b,0 -4px 15px #ff4927}.combo-effect.active::after{animation:ember .28s ease-in-out infinite alternate}.combo-effect.release{animation:release .65s ease-out both}@keyframes ember{to{transform:scaleY(1.45);filter:brightness(1.5)}}@keyframes release{25%{transform:scale(1.16);filter:brightness(1.7)}100%{opacity:0;transform:scale(1.28)}}
+.victory{position:absolute;inset:0;z-index:5;display:grid;place-content:center;text-align:center;pointer-events:none;background:radial-gradient(ellipse,#413759ee,#191c3280 72%);color:#fff4c8;font-size:clamp(30px,7vw,64px);font-weight:900;text-shadow:0 0 26px #ffd166;animation:celebrate .6s ease-out}.victory[hidden]{display:none}.victory small{font-size:.36em;margin-top:.4em;color:#fff}.fighter.defeated{animation:defeat .55s ease-out both}@keyframes defeat{to{opacity:.15;transform:translateY(-28%) rotate(14deg) scale(.8)}}@keyframes celebrate{from{opacity:0;transform:scale(.92)}}
+.arena .gem.spell{background:#d8b2ff;box-shadow:0 0 18px #bd7aff}.spell-panel{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:12px;background:#17132eef;text-align:center}.spell-panel[hidden]{display:none}.spell-panel p{margin:0}.spell-tiles{display:flex;gap:5px}.spell-tiles span{display:grid;place-items:center;width:clamp(24px,7vw,52px);height:62px;border:2px solid #bd7aff;border-radius:8px;background:#392251;font:bold clamp(18px,4vw,28px) ui-monospace,monospace}.spell-tiles .back{background:#242039;color:#bd7aff}.spell-tiles .flipped{animation:spell-flip .24s ease-out}@keyframes spell-flip{from{transform:rotateY(90deg)}}
+.spell-panel h2{margin:0;color:#f7e7ff;font-size:clamp(28px,6vw,48px);line-height:1.12;text-shadow:0 0 8px #e1a0ff,0 0 25px #b859ff}.spell-panel progress{width:min(280px,65vw);height:12px;accent-color:#d8a4ff}.spell-panel progress[hidden]{display:none}
+.spell-countdown{color:#e7baff;font:bold 32px ui-monospace,monospace;text-shadow:0 0 8px #e1a0ff,0 0 22px #b859ff}
+.spell-timing{display:grid;place-items:center;height:40px}.spell-timing>*{grid-area:1/1}.spell-timing>[hidden]{display:none}
+.card.shift small{position:absolute;bottom:6px;left:0;width:100%;text-align:center;letter-spacing:0}
+.battle-header h1{font-size:clamp(28px,5vw,44px);margin-bottom:10px}.battle-header .controls{margin-bottom:10px}.battle-header #status{min-height:1.45em;margin:8px 0}.battle-header details{margin:6px 0 14px}.battle-header details p{margin:6px 0}.battle-header #gemHint{font-size:14px;margin:6px 0 12px;color:#bcecdc}.hand-guide{margin:10px auto 0;text-align:center}.hand-guide svg{display:block;width:min(100%,510px);height:auto;margin:auto}.hand-outline{fill:#22273d;stroke:#8d95bc;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.fingerprint{color:#434e73;transition:color .1s}.fingerprint[data-active="true"]{color:#7fffe0;filter:drop-shadow(0 0 4px #32edbb) drop-shadow(0 0 7px #49e7c4)}.hand-caption{margin:4px 0;font-weight:650;color:#bcecdc;min-height:1.45em}
+#target.start-prompt{color:#f1dcff;text-shadow:0 0 8px #cd79ff,0 0 18px #a34cff;font-size:clamp(17px,3vw,23px)}.fingerprint.pressed{animation:finger-press .24s ease-out}@keyframes finger-press{0%,65%{color:#ff515e;filter:drop-shadow(0 0 5px #ff273d) drop-shadow(0 0 9px #ff4051)}}
+.fingerprint[data-held="true"]{color:#ff515e;filter:drop-shadow(0 0 5px #ff273d) drop-shadow(0 0 9px #ff4051);animation:none}
+.medal-shelf{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:6px 0 10px}.medal-shelf[hidden]{display:none}.medal-shelf span{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border:1px solid #9e7536;border-radius:999px;background:#302336;color:#ffdb85;font-size:14px;font-weight:700}
+.fighter.dexter{left:6px;width:clamp(68px,12vw,112px);pointer-events:none}.dexter svg{display:block;width:100%;overflow:visible}.dexter-pose{transform-origin:45px 99px}.dexter-strike-arm{transform-origin:64px 59px}.dexter-spark{opacity:0}.dexter.jab .dexter-pose{animation:dexter-jab .22s ease-out}.dexter.uppercut .dexter-pose{animation:dexter-uppercut .25s ease-out}.dexter.jab .dexter-strike-arm{animation:dexter-punch .22s ease-out}.dexter.uppercut .dexter-strike-arm{animation:dexter-lift .25s ease-out}.dexter.jab .dexter-spark,.dexter.uppercut .dexter-spark{animation:dexter-spark .19s ease-out}@keyframes dexter-jab{25%{transform:translateX(10px) skewX(-8deg)}65%{transform:translateX(-3px)}}@keyframes dexter-uppercut{28%{transform:translate(6px,-7px) rotate(-9deg)}70%{transform:translateY(2px)}}@keyframes dexter-punch{24%{transform:translateX(13px) rotate(-9deg)}}@keyframes dexter-lift{28%{transform:translate(7px,-6px) rotate(-42deg)}}@keyframes dexter-spark{20%{opacity:1}100%{opacity:0;transform:translateX(13px)}}@media(prefers-reduced-motion:reduce){.dexter .dexter-pose,.dexter .dexter-strike-arm{animation:none!important}}
+.line.centre{top:17%;bottom:17%;border-left:1px dashed #a9a4ff66;pointer-events:none}
+.typing-guides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:16px;max-width:1060px;margin:0 auto}.typing-guides figure{margin:0;text-align:center;min-width:0}.keyboard-guide{padding:9px;border:1px solid #454564;border-radius:12px;background:#181c30}.keyboard-grid{display:grid;grid-template-columns:repeat(60,minmax(0,1fr));grid-template-rows:repeat(6,clamp(17px,2.4vw,27px));gap:2px}.keyboard-key{display:grid;place-content:center;border-radius:4px;background:#282d47;color:#bfc7e5;font:650 clamp(8px,1.1vw,12px) system-ui;white-space:pre;line-height:1;text-align:center}.keyboard-key small{font-size:.72em;color:#a6afd2}.keyboard-key.hint{background:#83ffe2;color:#0e282a;box-shadow:0 0 9px #43e9c5;z-index:1}.keyboard-key.hint small{color:inherit}.keyboard-key.shift-hint{background:#f0caff;color:#351849;box-shadow:0 0 9px #d980ff;z-index:1}.keyboard-key.iso-return{clip-path:polygon(0 0,100% 0,100% 100%,17% 100%,17% 50%,0 50%)}.keyboard-guide figcaption{margin:6px 0 0;font-size:14px;color:#bcecdc}
+.fireworks{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6}.pixel-spark{position:absolute;width:var(--size);height:var(--size);background:var(--colour);box-shadow:2px 2px 0 #17152b;opacity:0;animation:pixel-burst .95s steps(14,end) var(--delay) both}@keyframes pixel-burst{0%{opacity:0;transform:translate(0,14px) scale(.5)}13%{opacity:1;transform:translate(0,0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.55)}}@media(prefers-reduced-motion:reduce){.pixel-spark{animation:none}}@media(max-width:680px){.typing-guides{grid-template-columns:1fr}.hand-guide svg{max-width:360px}}
+.arena .gem.shield{background:#a9dcff;box-shadow:0 0 16px #55cbff}.arena .gem.reverse{background:#ffb8df;box-shadow:0 0 16px #ff73c8}
+.fighter.dexter{padding:0;border:0;border-radius:12px;background:transparent;color:inherit;opacity:1}.fighter.dexter[data-ready="true"]{cursor:pointer;pointer-events:auto;box-shadow:0 0 12px #72dfff}.fighter.dexter[data-shielded="true"]::before{position:absolute;inset:0;content:"";border:2px solid #9defff;border-radius:48%;background:#83d9ff22;box-shadow:0 0 16px #5ed4ff,inset 0 0 10px #7cdbff}.power-countdown{position:absolute;top:9px;left:10px;z-index:5;color:#d5f4ff;font-weight:800;text-shadow:0 0 8px #5eceff;pointer-events:none}.power-countdown.reverse-power{left:auto;right:10px;color:#ffe0f6;text-shadow:0 0 8px #ff78ce}
+/* Standalone equivalents of the shared learning controls */
+.battle-header .controls,.battle-header .controls>div { display:flex; flex-wrap:wrap; gap:10px }
+.battle-header .controls button,dialog button,dialog select,#rehearsal input {
+ min-width:44px; min-height:44px; border:2px solid #8b86bd; border-radius:10px;
+ background:#37345d; color:#f5f1ff; font:650 1rem/1.5 system-ui; padding:8px 12px
+}
+.battle-header #start,#rehearsal-next { background:#8effbb; border-color:#8effbb; color:#121226 }
+:focus-visible { outline:3px solid #ffe17c; outline-offset:3px }
+#rehearsal input { width:100%; font-weight:400 }
+#rehearsal-target { font-size:1.3rem; white-space:pre-wrap; overflow-wrap:anywhere }
+#rehearsal-hint { color:#ffdf79; min-height:1.5em }
+#rehearsal button { margin:4px 0 }
+#saveNotice { color:#c8c3e7 }
+</style>
+</head>
+<body>
+<main>
+<nav class="home-nav"><a class="ui-link" data-game-navigation href="./index.html#games">← All games</a><span id="test-mode" hidden>Test mode</span></nav>
+<header class="battle-header">
+<h1>Dexter’s Typing Battle</h1><small id="saveNotice" role="status"></small>
+<div class="medal-shelf" id="medals" aria-label="Earned level medals" hidden></div>
+<div class="controls"><div><button id="start">Start battle</button><button id="pause" disabled>Pause</button><button id="rehearsal-open">Untimed practice</button><button class="options" id="optionsButton">Options</button></div><strong id="target"></strong></div>
+<p id="status" role="status"></p>
+<p id="gemHint" role="status">Gems: green heals, gold skips, purple casts a spell, blue stores a shield, and pink reverses cards.</p>
+<details><summary>How to play</summary>
+<p>Keep typing to build your combo. Damage lands together when the streak ends. A wrong key costs 1 HP.</p>
+<p>Find the bumps on <kbd>F</kbd> and <kbd>J</kbd> with your index fingers. Keep your eyes on the cards and return your fingers to those bumps after reaching for another key.</p>
+</details>
+</header>
+<div class="hud">
+<div>Dexter <span id="dexterScore"></span><progress id="dexterHealth" aria-label="Dexter’s health" max="12" value="12"></progress></div>
+<div id="lesson">Level 1 · Round 1 of 10</div>
+<div><span id="rivalName">Training Golem</span> <span id="rivalScore"></span><progress id="rivalHealth" aria-label="Training Golem’s health"></progress></div>
+</div>
+<div class="arena" id="arena">
+<div aria-hidden="true" class="word-flash" id="wordFlash"></div>
+<div class="combo-effect" id="comboEffect" aria-hidden="true">COMBO!</div>
+<button type="button" class="fighter dexter" id="dexter" aria-label="Activate Dexter’s shield" disabled>
+<svg viewBox="0 0 124 115" aria-hidden="true">
+<ellipse cx="53" cy="105" rx="40" ry="7" fill="#101321" opacity=".7"/>
+<g class="dexter-spark" fill="none" stroke="#ffe085" stroke-width="3" stroke-linecap="round">
+<path d="M99 40l13-8m-8 18 17-1m-22 10 11 5"/>
+</g>
+<g class="dexter-pose" stroke="#111422" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+<path fill="#29335e" d="m40 73 28 2 10 16 12 7-3 7H68L54 91l-8 13H25l2-8 8-7z"/>
+<path fill="#eef1fa" d="m26 95 13 1 8 4-1 6H20v-6zm52 1 12-1 10 5v6H75l-2-5z"/>
+<path fill="#289f9b" d="M33 61q5-10 19-12h11l12 12-5 19-32 1z"/>
+<path fill="#a1fff1" d="m49 51 10 7 8-7 3 8-8 15-7-12-10-6z"/>
+<path fill="#248d93" d="m38 62-10 3 1 10 13 2 5-8z"/>
+<path fill="#ff9f4c" d="M26 58q9-2 12 5l-1 9-10 6-8-5v-8z"/>
+<path fill="#c1835f" d="M39 29q5-15 21-15 19 0 23 15l-1 6 5 5-6 4q-4 12-16 12-9 0-17-5l-8-8z"/>
+<path fill="#39254f" d="M39 37 31 31l4-9-3-9 11 1 6-8 7 4 13-4 1 6 15 3-7 9-10-1-7 8-6-6-7 3-2 10z"/>
+<path fill="#eab797" d="M51 34q-8-3-8 4 0 7 8 6"/>
+<path fill="none" d="m70 30 7 1m-6 16 6-1"/>
+<path d="M75 37h1" stroke-width="4.5"/>
+<path fill="#ff724f" d="M54 50q10 5 19-1l2 8-13 5-10-6z"/>
+<g class="dexter-strike-arm">
+<path fill="#34bcb6" d="M65 60q8-8 14-4l12-3 4 9-15 11-13-2z"/>
+<path fill="#ffac52" d="m87 50 8-7 10 1 6 6-1 10-8 6-11-2-5-7z"/>
+<path fill="none" d="m97 48 7 1m-8 7 10-1"/>
+</g>
+</g>
+</svg>
+</button>
+<span class="power-countdown" id="shieldTimer" hidden></span>
+<span class="power-countdown reverse-power" id="reverseTimer" hidden></span>
+<div class="line" id="line"></div><div class="line centre" id="centreLine" aria-hidden="true"></div><div class="line launch" id="launchLine"></div><div class="fighter rival" id="rival">🗿</div>
+<div class="spell-panel" id="spellPanel" hidden>
+<h2>Spellcasting</h2>
+<strong id="spellPrompt" role="status"></strong>
+<div class="spell-timing">
+<span id="spellCountdown" class="spell-countdown" aria-hidden="true"></span>
+<progress id="spellTimer" max="8" value="8" aria-label="Time left to type the spell"></progress>
+</div>
+<div class="spell-tiles" id="spellTiles"></div>
+</div>
+<div class="fireworks" id="fireworks" aria-hidden="true"></div>
+<div class="victory" id="victory" hidden><span id="victoryTitle">Victory!</span><small id="victoryMessage"></small></div>
+</div>
+<div class="typing-guides">
+<figure class="hand-guide">
+<svg viewBox="0 0 430 174" aria-hidden="true">
+<defs>
+<path id="handOutline" d="M71 164 C68 151 64 143 56 134 L38 114 C30 105 24 92 22 80 L19 62 C18 55 21 51 26 51 C32 51 35 56 37 62 L42 79 L45 40 C46 31 50 27 56 27 C62 27 66 32 66 39 L65 68 L72 26 C73 17 78 13 84 14 C90 15 94 20 93 28 L90 65 L100 38 C103 30 108 27 114 29 C120 31 122 36 120 44 L112 86 C111 93 113 98 117 103 L133 92 C141 86 151 88 154 95 C157 101 153 107 148 111 L126 131 C115 142 113 153 112 164"/>
+<path id="fingerRidges" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" d="M-7 3 C-10-9 9-10 8 1 M-4 6 C-6 3-6-3-2-5 C2-7 6-4 5 1 C5 4 6 5 7 6 M-1 7 C-3 3-3-3 0-3 C3-4 3-1 2 2 C2 5 4 7 4 7"/>
+</defs>
+<g transform="translate(29 0)"><use class="hand-outline" href="#handOutline"/>
+<use id="finger-left-little" class="fingerprint" href="#fingerRidges" x="27" y="61"/>
+<use id="finger-left-ring" class="fingerprint" href="#fingerRidges" x="55" y="38"/>
+<use id="finger-left-middle" class="fingerprint" href="#fingerRidges" x="83" y="25"/>
+<use id="finger-left-index" class="fingerprint" href="#fingerRidges" x="110" y="41"/>
+<use id="finger-left-thumb" class="fingerprint" href="#fingerRidges" x="142" y="100"/>
+</g>
+<g transform="translate(401 0) scale(-1 1)"><use class="hand-outline" href="#handOutline"/>
+<use id="finger-right-little" class="fingerprint" href="#fingerRidges" x="27" y="61"/>
+<use id="finger-right-ring" class="fingerprint" href="#fingerRidges" x="55" y="38"/>
+<use id="finger-right-middle" class="fingerprint" href="#fingerRidges" x="83" y="25"/>
+<use id="finger-right-index" class="fingerprint" href="#fingerRidges" x="110" y="41"/>
+<use id="finger-right-thumb" class="fingerprint" href="#fingerRidges" x="142" y="100"/>
+</g>
+</svg>
+<figcaption class="hand-caption" id="fingerHint">Index fingers on F and J</figcaption>
+</figure>
+<figure class="keyboard-guide">
+<div id="keyboardGrid" class="keyboard-grid" aria-hidden="true"></div>
+<figcaption>UK MacBook Pro keyboard</figcaption>
+</figure>
+</div>
+<dialog id="rehearsal" aria-labelledby="rehearsal-title">
+<h2 id="rehearsal-title">Untimed practice</h2>
+<p>Copy the line at your own pace. Your medals stay the same.</p>
+<label>Practise <select id="rehearsal-mode"><option>Typing</option><option>Spell words</option></select></label>
+<p id="rehearsal-target"></p>
+<input id="rehearsal-input" aria-label="Type the line" aria-describedby="rehearsal-target" autocomplete="off" autocapitalize="off" spellcheck="false">
+<p role="status" id="rehearsal-hint"></p>
+<button id="rehearsal-next">Next line</button>
+<button id="rehearsal-done">Done</button>
+</dialog>
+<dialog id="options" aria-labelledby="optionsTitle">
+<h2 id="optionsTitle">Options</h2>
+<div class="settings">
+<label>Difficulty <select id="difficulty"><option value="1">Easy</option><option value="2">Normal</option><option value="3">Hard</option><option value="4">Challenging</option></select></label>
+<label><input type="checkbox" id="sneezeMode"> Sneeze Up</label>
+<label><input type="checkbox" id="musicEnabled" checked> Chiptune music</label>
+</div>
+<p>Difficulty changes apply when the next round starts or when you restart this round.</p>
+<details>
+<summary>Online matchmaking</summary>
+<p>Planned for 2–4 players. Matchmaking would search for players with a stable connection. Everyone races to type the same word, and words get harder as the match goes on.</p>
+<p>Live matchmaking requires a hosted multiplayer service.</p>
+</details>
+<details id="resetProgress">
+<summary>Reset to Level 1</summary>
+<p>Start over at Level 1, Round 1 and clear all earned medals.</p>
+<button type="button" id="confirmReset">Reset level and medals</button>
+</details>
+<button id="closeOptions">Done</button>
+</dialog>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const arena = byId('arena');
+const rounds = [
+  {text:'fj jf ff jj', speed:43, cue:'Find F and J by feel. Tap Space with your thumb.'},
+  {phrases:['dad had a fall.', 'a sad lad asks.', 'a lass had salad.', 'dad adds salt.'], speed:46, cue:'Keep your fingers near home row. Use a thumb for Space.'},
+  {phrases:['Dad had a fall!', 'A lad has a flask!', 'Add a dash of salt!', 'Ask Dad for help!'], speed:49, cue:'Pink cards show which Shift key to hold.'},
+  {phrases:['Jack jumps high.', 'Jane jogs home.', 'Kim picks a plum.', 'Lily likes lemons.'], speed:52, cue:'Hold Left Shift for the capital, then find the J bump again.'},
+  {phrases:['Can you find the gold?', 'Did you see the map?', 'Who has the key?', 'Where is the silver?'], speed:55, cue:'Hold Left Shift for the question mark.'},
+  {phrases:['Quick, grab the gem!', 'Wait, watch the bridge!', 'Look, a tiny dragon!', 'Run, the bell is ringing!'], speed:58, cue:'Use your right middle finger for the comma.'},
+  {phrases:['The lantern lit the path.', 'A moth flew past the moon.', 'The shield gleamed at dawn.', 'A fox crept into the cave.'], speed:61, cue:'Keep your eyes on the cards through the whole sentence.'},
+  {phrases:['Can the fox cross the river?', 'Did the wizard lock the gate?', 'Will the bell wake the dragon?', 'Is the moon hiding in the mist?'], speed:64, cue:'Return to F and J after reaching for punctuation.'},
+  {phrases:['Quietly, the knight lifted the latch.', 'Suddenly, sparks lit the dark hall.', 'Outside, the wind shook every branch.', 'Carefully, we carried the crystal.'], speed:67, cue:'Look ahead to the next few cards.'},
+  {phrases:['The dragon roared, but Dexter held the line!', 'The tower shook, and the silver bell rang!', 'The storm struck, but the lantern stayed lit!', 'The crown fell, and the whole hall cheered!'], speed:70, cue:'Keep a steady rhythm through the final battle.'}
+];
+const opponents = [
+  ['Training Golem', '🗿'], ['Lantern Imp', '🏮'], ['Clockwork Moth', '🦋'],
+  ['Ink Knight', '🛡️'], ['Mirror Witch', '🪞'], ['Cinder Sprite', '🔥'],
+  ['Moon Fox', '🦊'], ['Storm Raven', '🐦‍⬛'], ['Crystal Sentinel', '🔮'], ['Crown Wyrm', '🐉']
+];
+const spellPools = [
+  ['fall', 'ash', 'dash', 'silk', 'flask'], ['salt', 'leaf', 'sand', 'fern', 'mist'],
+  ['flash', 'spark', 'glow', 'torch', 'smoke'], ['plume', 'moth', 'wing', 'dusk', 'moon'],
+  ['silver', 'gold', 'stone', 'opal', 'amber'], ['gem', 'charm', 'rune', 'scroll', 'wand'],
+  ['shield', 'blade', 'latch', 'bridge', 'knight'], ['thunder', 'tempest', 'breeze', 'storm', 'raven'],
+  ['crystal', 'mirror', 'glimmer', 'prism', 'shimmer'], ['starlight', 'dragon', 'ember', 'crown', 'moonrise']
+];
+const testParams = new URLSearchParams(location.search);
+const typingTest = testParams.has('test') || testParams.get('mode') === 'test';
+if (typingTest) {
+  document.title = 'Test mode · ' + document.title;
+  document.getElementById('test-mode').hidden = false;
+}
+const progressKey = typingTest ? 'dexter-typing-battle-test-progress' : 'dexter-typing-battle-progress';
+let saved = {};
+try { saved = JSON.parse(window.localStorage.getItem(progressKey)) || {}; } catch {}
+let level = Number.isSafeInteger(saved.level) && saved.level > 0 ? saved.level : 1;
+let previousPhrases = Array.isArray(saved.phrases) ? saved.phrases : [];
+let previousSpells = Array.isArray(saved.spells) ? saved.spells : [];
+let usedSpells = spellPools.map(() => new Set());
+let gameStarted = false;
+function saveProgress() {
+  try {
+    window.localStorage.setItem(progressKey, JSON.stringify({level, phrases:previousPhrases, spells:previousSpells}));
+    byId('saveNotice').textContent='Saved in this browser';
+  } catch { byId('saveNotice').textContent='Could not save. Changes last for this visit.'; }
+}
+function pick(items) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+function chooseGamePhrases() {
+  for (let i = 1; i < rounds.length; i++) {
+    const lesson = rounds[i];
+    lesson.text = pick(lesson.phrases.filter(phrase => phrase !== previousPhrases[i]));
+    lesson.words = true;
+    previousPhrases[i] = lesson.text;
+  }
+  usedSpells = spellPools.map(() => new Set());
+  saveProgress();
+}
+function chooseSpellWord() {
+  const used = usedSpells[round];
+  const available = spellPools[round].filter(word => word !== previousSpells[round]);
+  if (available.every(word => used.has(word))) used.clear();
+  const word = pick(available.filter(word => !used.has(word)));
+  used.add(word);
+  previousSpells[round] = word;
+  saveProgress();
+  return word;
+}
+const dexterMaxHealth = 12;
+const comboWindow = 1.1;
+const step = 72;
+const spellDamage = 10;
+let spell = null;
+const gemFlight = 8;
+const firstGemAt = 5;
+const powerDuration = 5;
+const gemTypes = ['spell', 'shield', 'reverse', 'heal', 'skip'];
+let gemDrawBag = [];
+let introGems = ['shield', 'reverse'];
+let introSettled = false;
+let pendingVictory = false;
+let shieldReady = false, shieldUntil = 0, reverseUntil = 0;
+let shieldLaunched = false, reverseLaunched = false;
+const countdownBeat = .55;
+let countdown = 0;
+const options = byId('options');
+let resumeAfterOptions = false;
+let spaceTaps = [];
+let wrongSpaces = 0, wrongSpaceDeadline = 0;
+let nextStrikeIsUppercut = false;
+let combo = 0, bankedDamage = 0, lastCorrect = -Infinity;
+const battleSounds = {
+  hit: [[380, 570, .09, 'triangle', .05]],
+  miss: [[160, 56, .18, 'triangle', .13]],
+  combo: [[230, 800, .18, 'triangle', .14], [126, 37, .44, 'triangle', .22, .10], [520, 155, .28, 'sine', .13, .12]],
+  heal: [[495, 620, .13, 'sine', .1], [690, 910, .21, 'sine', .09, .1]],
+  skip: [[630, 330, .18, 'triangle', .08]],
+  count: [[440, 440, .075, 'sine', .08]],
+  go: [[720, 950, .13, 'sine', .08]],
+  spell: [[261, 523, .36, 'sine', .14], [392, 784, .48, 'triangle', .12, .12], [150, 44, .5, 'triangle', .18, .27]],
+  victory: [[392, 392, .26, 'triangle', .1], [494, 494, .26, 'triangle', .1, .15], [587, 784, .45, 'triangle', .12, .3]]
+};
+let gems = [], gemCount = 0, gemsLaunched = 0, skipLaunched = false, spellLaunched = false, nextGemAt = firstGemAt, elapsed = 0, slowUntil = 0;
+let sneezeRound, sneezeTime, sneezed = false, audioContext;
+let music, drumNoise;
+const musicStyles = ['house', 'break', 'hybrid'];
+let availableStyles = [];
+const randomBetween = (min, max) => min + Math.random() * (max - min);
+let completedWord = '', wordMissed = false;
+let round = 0, phase = 'ready', health, hits, cursor, offset, waveText, cards = [], shots = [], lastTime = null;
+const boundary = () => Math.max(68, Math.min(108, arena.clientWidth * .14));
+const launchX = () => arena.clientWidth - boundary();
+const centreX = () => arena.clientWidth / 2;
+function label(char) { return char === ' ' ? 'Space' : char; }
+const fingerKeys = {
+  'left-little': '1qaz`§',
+  'left-ring': '2wsx',
+  'left-middle': '3edc',
+  'left-index': '45rtfgvb',
+  'right-index': '67yuhjnm',
+  'right-middle': '8ik,',
+  'right-ring': '9ol.',
+  'right-little': "0p;/[]-='\\"
+};
+const shiftedKeys = {'!':'1','?':'/','@':'2','£':'3','±':'§','$':'4','%':'5','^':'6','&':'7','*':'8','(':'9',')':'0','_':'-','+':'=','{':'[','}':']',':':';','"':"'",'<':',','>':'.','|':'\\','~':'`'};
+function typingFinger(char) {
+  const key = shiftedKeys[char] ?? char.toLowerCase();
+  return Object.keys(fingerKeys).find(finger => fingerKeys[finger].includes(key));
+}
+function shiftFor(char) {
+  if (!/^[A-Z]$/.test(char) && !(char in shiftedKeys)) return '';
+  const finger = typingFinger(char);
+  return finger?.startsWith('left') ? 'Right' : 'Left';
+}
+let highlightedFingers = [];
+const startKeys = new Set();
+function canStartWithChord() {
+  return phase === 'ready' || phase === 'cleared' || phase === 'won';
+}
+function flashFinger(finger) {
+  if (!finger) return;
+  const mark = byId('finger-' + finger);
+  mark.classList.remove('pressed');
+  mark.getBoundingClientRect?.();
+  mark.classList.add('pressed');
+}
+function setShiftFingerprint(code, held) {
+  const side = code === 'ShiftLeft' ? 'left' : code === 'ShiftRight' ? 'right' : '';
+  if (side) byId('finger-' + side + '-little').setAttribute('data-held', String(held));
+}
+function flashKey(event) {
+  if (event.key === ' ') {
+    flashFinger('left-thumb');
+    flashFinger('right-thumb');
+  } else if (event.key.length === 1) {
+    flashFinger(typingFinger(event.key));
+  }
+}
+function showFingers(char, fingerOnly = false) {
+  let fingers = [];
+  let hint = '';
+  if (char === ' ') {
+    fingers = ['left-thumb', 'right-thumb'];
+    hint = 'Space · Either thumb';
+  } else if (char) {
+    const finger = typingFinger(char);
+    const shift = shiftFor(char);
+    if (finger) {
+      fingers = shift ? [finger, shift.toLowerCase() + '-little'] : [finger];
+      hint = (fingerOnly ? 'Finger hint · ' : label(char) + ' · ') + finger.replace('-', ' ') + (shift ? ' + ' + shift + ' Shift' : '');
+    }
+  } else if (canStartWithChord()) {
+    fingers = ['left-index', 'right-index'];
+    hint = 'Index fingers on the F and J bumps';
+  } else if (countdown > 0) {
+    fingers = ['left-index', 'right-index'];
+    hint = 'Index fingers on F and J';
+  }
+  for (const finger of highlightedFingers) byId('finger-' + finger).setAttribute('data-active','false');
+  for (const finger of fingers) byId('finger-' + finger).setAttribute('data-active','true');
+  highlightedFingers = fingers;
+  byId('fingerHint').textContent = hint;
+}
+const keyboardKeys = new Map();
+let litKeys = [];
+function buildKeyboard() {
+  const rows = [
+    [['esc','',8], ...Array.from({length:12}, (_, index) => 'F' + (index + 1)), '⏻'],
+    [['§','±'], ['1','!'], ['2','@'], ['3','£'], ['4','$'], ['5','%'], ['6','^'], ['7','&'], ['8','*'], ['9','('], ['0',')'], ['-','_'], ['=','+'], ['⌫','',8]],
+    [['⇥','',6], ...'qwertyuiop', ['[','{'], [']','}'], ['↩','',6]],
+    [['⇪','',7], ...'asdfghjkl', [';',':'], ["'",'"'], [String.fromCharCode(92),'|']],
+    [['ShiftLeft','⇧',5], ['`','~'], ...'zxcvbnm', [',','<'], ['.','>'], ['/','?'], ['ShiftRight','⇧',11]],
+    [['fn','',5], ['⌃','',5], ['⌥','',5], ['⌘ L','⌘',6], [' ','Space',19], ['⌘ R','⌘',6], ['⌥ R','⌥',5], ['←','',3], ['↑ ↓','',3], ['→','',3]]
+  ];
+  const grid = byId('keyboardGrid');
+  rows.forEach((row, rowIndex) => {
+    let column = 1;
+    for (const item of row) {
+      const [key, alternate = '', width = 4] = Array.isArray(item) ? item : [item];
+      const tile = document.createElement('span');
+      tile.className = 'keyboard-key';
+      tile.style.gridColumn = column + ' / span ' + width;
+      tile.style.gridRow = String(rowIndex + 1);
+      if (key === '↩') {
+        tile.classList.add('iso-return');
+        tile.style.gridRow = '3 / span 2';
+      }
+      const modifier = key.startsWith('Shift') || key === ' ' || key.endsWith(' L') || key.endsWith(' R');
+      if (alternate && !modifier) {
+        const legend = document.createElement('small');
+        legend.textContent = alternate;
+        tile.append(legend);
+      }
+      const legend = document.createElement('span');
+      legend.textContent = modifier ? alternate : key.toUpperCase();
+      tile.append(legend);
+      keyboardKeys.set(key, tile);
+      grid.append(tile);
+      column += width;
+    }
+  });
+}
+function showKeyboard(char) {
+  for (const key of litKeys) keyboardKeys.get(key)?.classList.remove('hint', 'shift-hint');
+  litKeys = [];
+  if (canStartWithChord() || countdown > 0) {
+    litKeys = ['f', 'j'];
+  } else if (char) {
+    litKeys = [shiftedKeys[char] ?? char.toLowerCase()];
+    const shift = shiftFor(char);
+    if (shift) litKeys.push('Shift' + shift);
+  }
+  for (const key of litKeys) {
+    keyboardKeys.get(key)?.classList.add(key.startsWith('Shift') ? 'shift-hint' : 'hint');
+  }
+}
+function makeCard(char) {
+  const card = document.createElement('div');
+  const shift = shiftFor(char);
+  card.className = 'card' + (shift ? ' shift' : '') + (char === ' ' ? ' space' : '');
+  card.setAttribute('aria-hidden', 'true');
+  card.textContent = label(char);
+  if (shift) {
+    const hint = document.createElement('small');
+    hint.textContent = shift === 'Left' ? '◀ Shift' : 'Shift ▶';
+    card.append(hint);
+  }
+  arena.append(card);
+  return {char, card, slot:0, missed:false};
+}
+function opponentHealth() { return rounds[round].text.length * 2 - 3; }
+function showMedals() {
+  const shelf = byId('medals');
+  if (shelf.childElementCount === level - 1) return;
+  shelf.replaceChildren();
+  shelf.hidden = level === 1;
+  for (let earnedLevel = 2; earnedLevel <= level; earnedLevel++) {
+    const medal = document.createElement('span');
+    medal.textContent = '🏅 Level ' + earnedLevel;
+    shelf.append(medal);
+  }
+}
+function updatePowers() {
+  const active = phase === 'running' || phase === 'paused';
+  const shieldSeconds = active ? Math.max(0, Math.ceil(shieldUntil - elapsed)) : 0;
+  const reverseSeconds = active ? Math.max(0, Math.ceil(reverseUntil - elapsed)) : 0;
+  const dexter = byId('dexter');
+  const canActivate = phase === 'running' && !countdown && !spell && shieldReady;
+  dexter.disabled = !canActivate;
+  dexter.setAttribute('data-ready', String(canActivate));
+  dexter.setAttribute('data-shielded', String(shieldSeconds > 0));
+  const shieldTimer = byId('shieldTimer');
+  shieldTimer.hidden = !shieldSeconds && !(active && shieldReady);
+  shieldTimer.textContent = shieldSeconds ? 'Shield · ' + shieldSeconds : 'Shield ready · Click Dexter';
+  const reverseTimer = byId('reverseTimer');
+  reverseTimer.hidden = !reverseSeconds;
+  reverseTimer.textContent = 'Reverse · ' + reverseSeconds;
+}
+function activateShield() {
+  if (!shieldReady || phase !== 'running' || countdown || spell) return;
+  shieldReady = false;
+  shieldUntil = elapsed + powerDuration;
+  byId('dexter').blur();
+  playSound('heal');
+  updatePowers();
+}
+function update() {
+  updatePowers();
+  showMedals();
+  const length = opponentHealth();
+  byId('dexterHealth').value = health;
+  byId('dexterScore').textContent = health + '/' + dexterMaxHealth;
+  byId('rivalHealth').max = length;
+  byId('rivalHealth').value = Math.max(0, length - hits);
+  byId('rivalScore').textContent = (Math.max(0, length - hits)) + '/' + length;
+  byId('lesson').textContent = 'Level ' + level + ' · Round ' + (round + 1) + ' of ' + rounds.length;
+  byId('pause').disabled = phase !== 'running' && phase !== 'paused';
+  byId('pause').textContent = phase === 'paused' ? 'Resume' : 'Pause';
+  for (const gem of gems) gem.button.disabled = phase !== 'running';
+  const next = cards[cursor];
+  const nextChar = spell ? (spell.remaining === 0 ? spell.word[spell.index] : undefined) : next?.char;
+  const target = byId('target');
+  target.setAttribute('class', canStartWithChord() ? 'start-prompt' : '');
+  target.textContent = canStartWithChord() ? 'Hold F + J together'
+    : !spell && (phase === 'running' || phase === 'paused') && next
+      ? 'Next · ' + label(next.char) + (shiftFor(next.char) ? ' · ' + shiftFor(next.char) + ' Shift' : '') : '';
+  next?.card.classList.add('next');
+  const hintChar = !countdown && (phase === 'running' || phase === 'paused') ? nextChar : undefined;
+  showFingers(hintChar, Boolean(spell));
+  showKeyboard(spell ? undefined : hintChar);
+}
+function prepare() {
+  for (const gem of gems) gem.button.remove();
+  gems = [];
+  gemsLaunched = 0;
+  combo = 0;
+  bankedDamage = 0;
+  lastCorrect = -Infinity;
+  wrongSpaces = 0;
+  spaceTaps = [];
+  byId('comboEffect').classList.remove('active', 'release');
+  byId('dexter').classList.remove('jab', 'uppercut');
+  nextStrikeIsUppercut = false;
+  byId('victory').hidden = true;
+  byId('fireworks').replaceChildren();
+  byId('rival').classList.remove('defeated');
+  const [name, portrait] = opponents[round];
+  byId('rivalName').textContent = name;
+  byId('rivalHealth').setAttribute('aria-label', name + ' health');
+  byId('rival').textContent = portrait;
+  skipLaunched = false;
+  spellLaunched = false;
+  shieldLaunched = false;
+  reverseLaunched = false;
+  shieldReady = false;
+  shieldUntil = 0;
+  reverseUntil = 0;
+  introSettled = false;
+  pendingVictory = false;
+  nextGemAt = firstGemAt;
+  closeSpell();
+  elapsed = 0;
+  slowUntil = 0;
+  byId('gemHint').textContent = 'Gems: green heals, gold skips, purple casts a spell, blue stores a shield, and pink reverses cards.';
+  completedWord = '';
+  wordMissed = false;
+  countdown = 0;
+  byId('wordFlash').classList.remove('lit', 'counting');
+  window.speechSynthesis?.cancel();
+  arena.querySelectorAll('.card').forEach(card => card.remove());
+  cards = []; shots = []; cursor = 0; hits = 0; health = dexterMaxHealth; lastTime = null;
+  offset = Math.max(boundary() + 24, centreX() - 29);
+  phase = 'ready';
+  byId('status').textContent = 'Hold F + J together or choose Start battle. ' + rounds[round].cue;
+  update();
+}
+function start() {
+  const advancing = phase === 'cleared' || phase === 'won';
+  const savedShield = advancing && shieldReady;
+  const savedReverse = advancing ? Math.max(0, reverseUntil - elapsed) : 0;
+  if ((round === 0 && phase !== 'cleared') || phase === 'won') {
+    sneezed = phase === 'won' ? false : sneezed;
+    sneezeRound = Math.random() < .5 ? 0 : Math.floor(rounds.length / 2);
+    sneezeTime = randomBetween(10.5, 13);
+  }
+  enableAudio();
+  if (phase === 'cleared') round++;
+  if (phase === 'won') round = 0;
+  if (!gameStarted || phase === 'won') {
+    chooseGamePhrases();
+    gameStarted = true;
+  }
+  prepare();
+  shieldReady = savedShield;
+  reverseUntil = savedReverse;
+  music = makeMusic();
+  gemCount = Number(byId('difficulty').value) || 0;
+  loadWave(rounds[round].text);
+  phase = 'running';
+  startCountdown();
+  byId('status').textContent = rounds[round].cue;
+  byId('start').textContent = 'Restart round';
+  update();
+  draw();
+  byId('start').blur();
+}
+function launchFireworks() {
+  const fireworks = byId('fireworks');
+  const bursts = [[23, 35, '#65ffe3'], [76, 32, '#ff8cf2'], [32, 70, '#ffcb66'], [69, 69, '#a998ff']];
+  bursts.forEach(([x, y, colour], burst) => {
+    for (let i = 0; i < 20; i++) {
+      const spark = document.createElement('span');
+      const direction = i / 20 * Math.PI * 2;
+      const distance = 36 + i % 4 * 15;
+      spark.className = 'pixel-spark';
+      spark.style.left = x + '%';
+      spark.style.top = y + '%';
+      spark.style.setProperty('--colour', i % 3 === 0 ? '#fff4bf' : colour);
+      spark.style.setProperty('--size', (i % 3 + 3) + 'px');
+      spark.style.setProperty('--dx', Math.round(Math.cos(direction) * distance) + 'px');
+      spark.style.setProperty('--dy', Math.round(Math.sin(direction) * distance + 14) + 'px');
+      spark.style.setProperty('--delay', (burst * .17).toFixed(2) + 's');
+      fireworks.append(spark);
+    }
+  });
+}
+function finish() {
+  closeSpell();
+  if (!health) {
+    phase = 'lost';
+    byId('status').textContent = 'Dexter ran out of health. Try the round again.';
+  } else {
+    phase = round === rounds.length - 1 ? 'won' : 'cleared';
+    if (phase === 'won') {
+      level++;
+      saveProgress();
+    }
+    const message = phase === 'won'
+      ? 'Level ' + level + ' unlocked. Hold F + J to start the next game.'
+      : 'Round cleared. Hold F + J for the next round.';
+    byId('status').textContent = message;
+    byId('victoryTitle').textContent = phase === 'won' ? '🏅 Level Up!' : 'Victory!';
+    byId('victoryMessage').textContent = phase === 'won'
+      ? 'Level ' + level + ' unlocked · Faster cards next game'
+      : opponents[round][0] + ' defeated';
+    byId('victory').hidden = false;
+    launchFireworks();
+    byId('rival').classList.add('defeated');
+    playSound('victory', .22);
+  }
+  for (const gem of gems) gem.button.remove();
+  gems = [];
+  cards.slice(cursor).forEach(({card}) => card.remove());
+  byId('start').textContent = {cleared:'Next round', won:'Start next level', lost:'Retry round'}[phase];
+}
+function flash(id) {
+  const fighter = byId(id);
+  fighter.classList.remove('hurt');
+  void fighter.offsetWidth;
+  fighter.classList.add('hurt');
+}
+function animateDexterStrike() {
+  const fighter = byId('dexter');
+  fighter.classList.remove('jab', 'uppercut');
+  void fighter.offsetWidth;
+  fighter.classList.add(nextStrikeIsUppercut ? 'uppercut' : 'jab');
+  nextStrikeIsUppercut = !nextStrikeIsUppercut;
+}
+function speak(text) {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  const utterance = new window.SpeechSynthesisUtterance(text);
+  utterance.lang = 'en-GB';
+  utterance.rate = .9;
+  window.speechSynthesis.speak(utterance);
+}
+function trackWord(char, correct) {
+  const lesson = rounds[round];
+  if (!lesson.words || !/[a-z]/i.test(char)) return;
+  completedWord += char;
+  wordMissed ||= !correct;
+  if (/[a-z]/i.test(cards[cursor + 1]?.char ?? '')) return;
+  if (!wordMissed) {
+    const flash = byId('wordFlash');
+    flash.textContent = completedWord;
+    flash.classList.remove('lit');
+    void flash.offsetWidth;
+    flash.classList.add('lit');
+    speak(completedWord);
+  }
+  completedWord = '';
+  wordMissed = false;
+}
+function cardX(card) {
+  return offset + card.slot * step;
+}
+function advanceTarget(correct) {
+  trackWord(cards[cursor].char, correct);
+  cursor++;
+  while (cards[cursor]?.missed) {
+    trackWord(cards[cursor].char, false);
+    cursor++;
+  }
+  checkFinish();
+  update();
+}
+function resolve(correct) {
+  const entry = cards[cursor];
+  if (!correct) {
+    missCard(entry);
+    return;
+  }
+  entry.card.remove();
+  animateDexterStrike();
+  const shot = makeCard(entry.char).card;
+  shot.classList.add('shot');
+  shots.push({card:shot, from:cardX(entry), age:0});
+  if (elapsed - lastCorrect > comboWindow) releaseCombo();
+  combo++;
+  bankedDamage += 1;
+  lastCorrect = elapsed;
+  if (combo > 1) {
+    bankedDamage++;
+    const effect = byId('comboEffect');
+    effect.classList.remove('release');
+    effect.classList.add('active');
+    effect.textContent = 'Combo x' + (combo - 1);
+    effect.style.setProperty('--heat', Math.min(combo, 9));
+  }
+  playSound('hit');
+  const next = cards.slice(cursor + 1).find(card => !card.missed);
+  if (next) {
+    // Recoil towards the opponent without pushing the next playable card past the launch line.
+    offset += Math.max(0, Math.min(14, launchX() - 30 - cardX(next)));
+  }
+  advanceTarget(true);
+}
+function releaseCombo() {
+  if (!combo) return;
+  hits += bankedDamage;
+  if (combo > 1) {
+    const effect = byId('comboEffect');
+    effect.classList.remove('active');
+    effect.classList.add('release');
+    effect.textContent = 'Combo x' + (combo - 1) + ' · ' + bankedDamage + ' damage';
+    flash('rival');
+    playSound('combo');
+  }
+  combo = 0;
+  bankedDamage = 0;
+}
+function damageDexter(points = 1) {
+  releaseCombo();
+  if (elapsed < shieldUntil) return;
+  health = Math.max(0, health - points);
+  flash('dexter');
+  playSound('miss');
+}
+function wrongKey(points = 1) {
+  const char = cards[cursor]?.char;
+  damageDexter(points);
+  if (char) {
+    const shift = shiftFor(char);
+    byId('status').textContent = 'Wrong key! Try ' + label(char) + (shift ? ' with ' + shift + ' Shift held.' : ' again.');
+  }
+  checkFinish();
+  update();
+}
+function missCard(entry) {
+  entry.card.remove();
+  entry.missed = true;
+  damageDexter();
+  if (entry === cards[cursor]) advanceTarget(false);
+  else {
+    checkFinish();
+    update();
+  }
+}
+function loadWave(text) {
+  waveText = text;
+  cards = Array.from(text, (char, slot) => ({...makeCard(char), slot}));
+  cursor = 0;
+  offset = Math.max(boundary() + 24, centreX() - 29);
+  completedWord = '';
+  wordMissed = false;
+}
+function checkFinish() {
+  if (cursor === cards.length) releaseCombo();
+  if (!health) {
+    finish();
+  } else if (hits >= opponentHealth()) {
+    if (gemCount > 0 && introGems.length && !introSettled) {
+      pendingVictory = true;
+      wrongSpaces = 0;
+      cards.slice(cursor).forEach(({card}) => card.remove());
+      cursor = cards.length;
+      byId('status').textContent = 'Opponent defeated! Catch the power gem before moving on.';
+    } else {
+      finish();
+    }
+  } else if (cursor === cards.length && !spell) {
+    const lesson = rounds[round];
+    const text = lesson.phrases ? pick(lesson.phrases.filter(phrase => phrase !== waveText)) : lesson.text;
+    loadWave(text);
+    byId('status').textContent = 'New wave! The opponent is still standing.';
+  }
+}
+function skipWord() {
+  let skipped = false;
+  while (cursor < cards.length && (cards[cursor].char !== ' ' || cards[cursor].missed)) {
+    const entry = cards[cursor++];
+    if (!entry.missed) {
+      entry.card.remove();
+      skipped = true;
+    }
+  }
+  if (skipped) {
+    completedWord = '';
+    wordMissed = false;
+  }
+  return skipped;
+}
+function startCountdown() {
+  countdown = 3 * countdownBeat;
+  const flash = byId('wordFlash');
+  flash.classList.remove('lit');
+  flash.classList.add('counting');
+  flash.textContent = '3';
+  playSound('count');
+}
+function closeSpell() {
+  spell = null;
+  byId('spellPanel').hidden = true;
+}
+function beginSpell() {
+  const word = chooseSpellWord();
+  if (audioContext?.state === 'running') {
+    const now = audioContext.currentTime;
+    playPercussion(now, .19, 'bandpass', 1150, .16);
+    playTone(now, 580, 155, .27, 'sine', .045);
+  }
+  const container = byId('spellTiles');
+  container.replaceChildren();
+  const tiles = Array.from(word, letter => {
+    const tile = document.createElement('span');
+    tile.textContent = letter;
+    container.append(tile);
+    return tile;
+  });
+  spell = {word, tiles, remaining:5, typingTime:word.length * 2, index:0};
+  byId('spellPanel').hidden = false;
+  byId('spellTimer').hidden = true;
+  const count = byId('spellCountdown');
+  count.textContent = '5';
+  count.hidden = false;
+  byId('spellPrompt').textContent = 'Memorise ' + word;
+}
+function tickSpell(delta) {
+  const timer = byId('spellTimer');
+  if (spell.remaining > 0) {
+    spell.remaining = Math.max(0, spell.remaining - delta);
+    const count = byId('spellCountdown');
+    count.textContent = Math.ceil(spell.remaining);
+    if (spell.remaining > 0) return;
+    count.hidden = true;
+    timer.max = spell.typingTime;
+    timer.value = spell.typingTime;
+    timer.hidden = false;
+    byId('spellPrompt').textContent = 'Type the word from memory';
+    for (const tile of spell.tiles) {
+      tile.textContent = '✦';
+      tile.classList.add('back');
+    }
+    playSound('go');
+    update();
+    return;
+  }
+  spell.typingTime = Math.max(0, spell.typingTime - delta);
+  timer.value = spell.typingTime;
+  if (spell.typingTime === 0) {
+    closeSpell();
+    slowUntil = elapsed + 1.5;
+    byId('gemHint').textContent = 'Spell time ran out. Find F and J and keep typing.';
+    checkFinish();
+    update();
+  }
+}
+function typeSpell(key) {
+  if (spell.remaining > 0 || !/^[a-z]$/i.test(key)) return;
+  if (key !== spell.word[spell.index]) {
+    byId('spellPrompt').textContent = 'Wrong key · Try that letter again';
+    return;
+  }
+  const tile = spell.tiles[spell.index++];
+  tile.textContent = key;
+  tile.classList.remove('back');
+  tile.classList.add('flipped');
+  animateDexterStrike();
+  playSound('hit');
+  byId('spellPrompt').textContent = 'Type the word from memory';
+  if (spell.index !== spell.word.length) {
+    update();
+    return;
+  }
+  spell.remaining = -1;
+  byId('spellTimer').hidden = true;
+  byId('spellPrompt').textContent = 'Spell cast! · ' + spellDamage + ' damage';
+  playSound('spell');
+  window.speechSynthesis?.cancel();
+  speak('Spellcasting. ' + spell.word + '.');
+  hits += spellDamage;
+  update();
+}
+function collectGem(gem) {
+  if (phase !== 'running' || countdown > 0 || !gems.includes(gem)) return;
+  resolveGem(gem, true);
+}
+function resolveGem(gem, caught) {
+  if (phase !== 'running' || !gems.includes(gem)) return;
+  gem.button.remove();
+  gems = gems.filter(item => item !== gem);
+  if (gem.intro) {
+    introGems = introGems.filter(kind => kind !== gem.kind);
+    introSettled = true;
+  }
+  // Double the previous cycle: the gem's time on screen plus the old 1.25-second gap.
+  nextGemAt = elapsed + (elapsed - gem.launched) + 2.5;
+  if (gem.kind === 'spell') {
+    if (caught) {
+      releaseCombo();
+      wrongSpaces = 0;
+      beginSpell();
+    } else {
+      byId('gemHint').textContent = 'Spell gem faded away.';
+    }
+    checkFinish();
+    update();
+    return;
+  }
+  if (gem.kind === 'shield' || gem.kind === 'reverse') {
+    if (!caught) {
+      byId('gemHint').textContent = gem.kind === 'shield' ? 'Shield gem faded away.' : 'Reverse gem faded away.';
+    } else if (gem.kind === 'shield') {
+      shieldReady = true;
+      byId('gemHint').textContent = 'Shield ready. Click Dexter when you want five seconds of protection.';
+      playSound('heal');
+    } else {
+      reverseUntil = elapsed + powerDuration;
+      byId('gemHint').textContent = 'Reverse! Cards move towards the opponent for five seconds.';
+      playSound('skip');
+    }
+    checkFinish();
+    update();
+    return;
+  }
+  const isSkip = gem.kind === 'skip';
+  if (caught) {
+    slowUntil = elapsed + 1.5;
+    playSound(isSkip ? 'skip' : 'heal');
+    const effect = isSkip
+      ? (skipWord() ? 'Word skipped!' : 'Already at a word break.')
+      : 'Healing gem caught!';
+    if (!isSkip) health = Math.min(dexterMaxHealth, health + 1);
+    byId('gemHint').textContent = effect + ' Find the bumps on F and J again.';
+  } else {
+    flash('dexter');
+    byId('gemHint').textContent = (isSkip ? 'Skip' : 'Healing') + ' gem faded away.';
+  }
+  checkFinish();
+  update();
+}
+function pickNextGem(nextChar) {
+  const eligible = gemTypes.filter(kind => {
+    if (kind === 'spell') return !spellLaunched;
+    if (kind === 'shield') return !shieldLaunched;
+    if (kind === 'reverse') return !reverseLaunched;
+    if (kind === 'heal') return gemsLaunched < gemCount;
+    return !skipLaunched && rounds[round].words && nextChar !== ' ';
+  });
+  if (!eligible.length) return;
+  if (!gemDrawBag.length) gemDrawBag = [...gemTypes];
+  const unseen = gemDrawBag.filter(kind => eligible.includes(kind));
+  const chosen = pick(unseen.length ? unseen : eligible);
+  gemDrawBag = gemDrawBag.filter(kind => kind !== chosen);
+  return chosen;
+}
+function launchGem(kind = 'heal', intro = false) {
+  if (gems.length || elapsed < firstGemAt) return;
+  const icon = {heal:'💎', skip:'⏩', spell:'✦', shield:'🛡', reverse:'↪'}[kind];
+  const button = document.createElement('button');
+  button.className = 'gem ' + kind;
+  button.type = 'button';
+  button.tabIndex = -1;
+  button.textContent = icon;
+  button.setAttribute('aria-label', 'Catch ' + kind + ' gem');
+  const gem = {button, kind, intro, launched:elapsed};
+  button.onpointerdown = event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    collectGem(gem);
+  };
+  button.onclick = () => collectGem(gem);
+  arena.append(button);
+  gems.push(gem);
+  if (kind === 'skip') skipLaunched = true;
+  else if (kind === 'spell') spellLaunched = true;
+  else if (kind === 'shield') shieldLaunched = true;
+  else if (kind === 'reverse') reverseLaunched = true;
+  else gemsLaunched++;
+}
+function enableAudio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (Audio) {
+    audioContext ??= new Audio();
+    audioContext.resume().catch(() => {});
+  }
+}
+function playTone(start, from, to, length, wave, volume, attack = .012) {
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = wave;
+  oscillator.frequency.setValueAtTime(from, start);
+  oscillator.frequency.exponentialRampToValueAtTime(to, start + length);
+  gain.gain.setValueAtTime(.001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + attack);
+  gain.gain.exponentialRampToValueAtTime(.001, start + length);
+  oscillator.connect(gain).connect(audioContext.destination);
+  oscillator.start(start);
+  oscillator.stop(start + length);
+}
+function playSound(name, leadIn = 0) {
+  if (!audioContext || audioContext.state !== 'running') return;
+  for (const [from, to, length, wave, volume, delay = 0] of battleSounds[name]) {
+    playTone(audioContext.currentTime + leadIn + delay, from, to, length, wave, volume);
+  }
+}
+function makeMusic() {
+  const scale = pick([[0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 8, 10]]);
+  const chords = pick([[0, 3, 4, 0], [0, 5, 3, 4], [0, 4, 5, 3]]);
+  const theme = pick([
+    [0, 2, 4, 5, 7, null, 6, 5, 4, 2, 4, 5, 6, 7, 9, null],
+    [4, 2, 0, 2, 4, null, 5, 7, 6, 7, 9, 7, 6, 4, 5, null],
+    [0, 4, 2, 4, 7, 6, 5, 4, 2, null, 4, 5, 7, 9, 7, null]
+  ]);
+  const reply = pick([
+    [7, null, 9, 7, 6, 5, 4, 5, 6, 7, 6, 4, 2, 4, 2, 0],
+    [4, 5, 7, 9, 7, null, 5, 4, 5, 6, 7, 6, 4, 5, 2, 0],
+    [5, 7, 9, 7, 5, 4, 2, 4, 5, null, 4, 2, 4, 2, 1, 0]
+  ]);
+  if (!availableStyles.length) availableStyles = [...musicStyles];
+  const eligible = availableStyles.filter(style => style !== music?.style);
+  const style = pick(eligible.length ? eligible : availableStyles);
+  availableStyles = availableStyles.filter(item => item !== style);
+  const roundIntensity = round / (rounds.length - 1);
+  const levelIntensity = .28 * (1 - .8 ** (level - 1));
+  const intensity = roundIntensity + levelIntensity;
+  const bars = [...chords, ...chords].map((root, bar) => ({
+    root,
+    groove: style === 'hybrid'
+      ? (bar % 4 === 3 || (bar % 4 === 2 && intensity >= .44) ? 'break' : 'house')
+      : style,
+    variation: pick([0, 1]),
+    trill: bar % 2 === 1 || intensity >= .65,
+    melody: (bar % 4 < 2 ? theme : reply).map((degree, step) => {
+      if (bar === 7 && step >= 12) return [4, 2, 1, 0][step - 12];
+      if (degree === null) return null;
+      return root + degree + (bar >= 4 && bar < 6 && step >= 8 ? 2 : 0);
+    })
+  }));
+  const bpm = 124 + 34 * intensity;
+  return {style, scale, bars, tonic:pick([57, 59, 60, 62, 64]), intensity, beat:30 / bpm, step:0, next:0};
+}
+function musicFrequency(degree, octave) {
+  const note = music.tonic + music.scale[degree % 7] + 12 * (octave + Math.floor(degree / 7));
+  return 440 * 2 ** ((note - 69) / 12);
+}
+function playPercussion(start, length, filterType, frequency, volume) {
+  if (!drumNoise) {
+    const samples = Math.ceil(audioContext.sampleRate * .2);
+    drumNoise = audioContext.createBuffer(1, samples, audioContext.sampleRate);
+    const data = drumNoise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const noise = audioContext.createBufferSource();
+  noise.buffer = drumNoise;
+  const filter = audioContext.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.setValueAtTime(frequency, start);
+  const gain = audioContext.createGain();
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(.001, start + length);
+  noise.connect(filter).connect(gain).connect(audioContext.destination);
+  noise.start(start);
+  noise.stop(start + length);
+}
+function playDrums(start, step, groove, variation) {
+  const power = music.intensity;
+  if (groove === 'break') {
+    const beat = music.beat;
+    const kickSteps = variation ? [0, 3, 5] : [0, 1, 4];
+    if (kickSteps.includes(step)) {
+      const swing = step === 1 || step === 5 ? beat * .46 : 0;
+      playTone(start + swing, 143 + 56 * power, 46, .15, 'sine', .10 + .10 * power);
+    }
+    if (step === 2 || step === 6) {
+      playPercussion(start, .13, 'bandpass', 1750, .095 + .04 * power);
+      playTone(start, 185, 95, .08, 'triangle', .024);
+    }
+    playPercussion(start, step % 2 ? .043 : .024, 'highpass', 6600, step % 2 ? .044 : .025);
+    if (step === 1 || step === 3 || step === 7) {
+      playPercussion(start + beat * .48, .023, 'highpass', 7400, .028);
+    }
+    if (step === 3 || step === 7 || (variation && step === 5)) {
+      playPercussion(start + beat * .73, .045, 'bandpass', 2050, .035 + .03 * power);
+    }
+    if (power >= .65 && (step === 2 || step === 6)) {
+      playPercussion(start + beat * .7, .026, 'highpass', 7450, .027);
+    }
+    return;
+  }
+  if (step % 2 === 0) {
+    playTone(start, 118 + 65 * power, 43, .14 + .1 * power, 'sine', (.075 + .15 * power));
+    if (power >= .44) playPercussion(start, .028, 'highpass', 2400, .042 * power);
+  }
+  if (step % 4 === 1 || (power >= .3 && step % 2 === 1)) {
+    playPercussion(start, .033 + .029 * power, 'highpass', 6800, (.025 + .04 * power));
+  }
+  if (power >= .22 && step % 4 === 2) {
+    playPercussion(start, .1, 'bandpass', 1400, (.05 + .06 * power));
+  }
+  if (power >= .65 && (step === 3 || step === 7)) {
+    playPercussion(start + music.beat * .55, .04, 'bandpass', 1750, .041);
+  }
+}
+function playLead(start, step, bar) {
+  const halfStep = music.beat / 2;
+  for (let note = 0; note < 2; note++) {
+    const index = step * 2 + note;
+    const degree = bar.melody[index];
+    if (degree === null) continue;
+    const time = start + note * halfStep;
+    if (bar.trill && index === 12) {
+      const turns = music.intensity >= .78 ? 5 : 3;
+      const slice = halfStep / turns;
+      for (let turn = 0; turn < turns; turn++) {
+        const pitch = musicFrequency(degree + turn % 2, 0);
+        playTone(time + turn * slice, pitch, pitch, slice * .87, 'square', .014, .005);
+      }
+    } else {
+      const sustained = bar.melody[index + 1] === null;
+      const pitch = musicFrequency(degree, 0);
+      playTone(time, pitch, pitch, halfStep * (sustained ? 1.8 : .84), 'square', .015);
+    }
+  }
+}
+function tickMusic() {
+  if (!music || !audioContext || audioContext.state !== 'running') return;
+  if (phase !== 'running' || countdown || !byId('musicEnabled').checked) {
+    music.next = 0;
+    return;
+  }
+  if (audioContext.currentTime < music.next) return;
+  const start = audioContext.currentTime + .012;
+  const step = music.step % 8;
+  const bar = music.bars[Math.floor(music.step / 8)];
+  playDrums(start, step, bar.groove, bar.variation);
+  playLead(start, step, bar);
+  if (step === 3 || step === 7 || (music.intensity >= .44 && step === 1)) {
+    const answer = musicFrequency(bar.root + (step === 7 ? 2 : 4), 1);
+    playTone(start + music.beat * .18, answer, answer, music.beat * .51, 'triangle', .019);
+  }
+  if (step % 4 === 0) {
+    for (const interval of [0, 2, 4]) {
+      const pitch = musicFrequency(bar.root + interval, -1);
+      playTone(start, pitch, pitch, music.beat * 3.8, 'sine', .013, music.beat * .65);
+    }
+  }
+  const bassStep = music.intensity >= .33 ? 1 : 0;
+  if (step % 2 === bassStep) {
+    const notes = step < 4 ? 0 : step < 6 ? 4 : 7;
+    const pitch = musicFrequency(bar.root + notes, -2);
+    const wave = music.intensity >= .66 ? 'sawtooth' : 'triangle';
+    playTone(start, pitch, pitch, music.beat * .77, wave, .033 + .02 * music.intensity);
+    if (music.intensity >= .55 && step === 7) {
+      const fill = musicFrequency(bar.root + 4, -2);
+      playTone(start + music.beat * .62, fill, fill, music.beat * .32, 'triangle', .029);
+    }
+  }
+  music.step = (music.step + 1) % (music.bars.length * 8);
+  music.next = start + music.beat;
+}
+function playSneeze() {
+  if (!audioContext || audioContext.state !== 'running') return;
+  const length = Math.floor(audioContext.sampleRate * .65);
+  const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    const t = i / length;
+    const inhale = .15 * Math.exp(-((t - .22) ** 2) / .013);
+    const burst = .8 * Math.exp(-((t - .53) ** 2) / .006);
+    const tail = .35 * Math.exp(-((t - .7) ** 2) / .025);
+    samples[i] = (Math.random() * 2 - 1) * (inhale + burst + tail) * (1 - t);
+  }
+  const noise = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(1450, audioContext.currentTime);
+  filter.frequency.exponentialRampToValueAtTime(580, audioContext.currentTime + .65);
+  noise.buffer = buffer;
+  noise.connect(filter).connect(audioContext.destination);
+  noise.start();
+}
+function sneeze() {
+  sneezed = true;
+  for (const gem of gems) resolveGem(gem, true);
+  const remaining = cards.slice(cursor).filter(entry => !entry.missed);
+  // Rotate small groups so every card changes slots without sending the target far away.
+  for (let i = 0; i < remaining.length;) {
+    const left = remaining.length - i;
+    const size = left <= 3 ? left : left === 4 ? 2 : Math.random() < .5 ? 2 : 3;
+    const group = remaining.slice(i, i + size);
+    const slots = group.map(entry => entry.slot);
+    const rotation = size === 3 && Math.random() < .5 ? 2 : 1;
+    for (let j = 0; j < size; j++) {
+      group[j].slot = size === 1 ? slots[j] + 1 : slots[(j + rotation) % size];
+    }
+    i += size;
+  }
+  byId('status').textContent = 'Achoo! Follow the outlined card.';
+  playSneeze();
+}
+function draw() {
+  byId('line').style.left = boundary() + 'px';
+  byId('launchLine').style.left = launchX() + 'px';
+  byId('centreLine').style.left = centreX() + 'px';
+  if (phase === 'running' || phase === 'paused') {
+    for (const entry of cards.slice(cursor)) {
+      if (entry.missed) continue;
+      const x = cardX(entry);
+      const visibleWidth = launchX() - x;
+      entry.card.style.visibility = visibleWidth > 0 ? 'visible' : 'hidden';
+      entry.card.style.clipPath = visibleWidth >= 64 ? 'none'
+        : 'inset(-6px ' + Math.max(0, 58 - visibleWidth) + 'px -6px -6px)';
+      entry.card.style.transform = 'translate(' + x + 'px,-50%)';
+    }
+  }
+  for (const gem of gems) {
+    const t = (elapsed - gem.launched) / gemFlight;
+    const left = Math.min(110, arena.clientWidth * .22);
+    const travel = Math.max(0, arena.clientWidth - left - 72);
+    const x = left + travel * (.53 + .32 * Math.cos(.65 + t * Math.PI * 1.35));
+    const lane = gem.kind === 'heal' ? 239 : 67;
+    const y = lane + 16 * Math.sin(t * Math.PI * 3);
+    gem.button.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    gem.button.style.opacity = Math.min(1, (1 - t) * 5);
+  }
+  for (const shot of shots) {
+    const t = shot.age / .35;
+    const end = arena.clientWidth - 78;
+    shot.card.style.transform = 'translate(' + (shot.from + (end - shot.from) * t) + 'px,calc(-50% + ' + (-55 * Math.sin(Math.PI * t)) + 'px))';
+  }
+}
+function frame(time) {
+  const delta = lastTime === null ? 0 : Math.min(.05, (time - lastTime) / 1000);
+  lastTime = time;
+  tickMusic();
+  if (countdown > 0 && (phase === 'running' || phase === 'paused')) {
+    if (phase === 'running') {
+      countdown = Math.max(0, countdown - delta);
+      const flash = byId('wordFlash');
+      const beat = Math.ceil(countdown / countdownBeat);
+      if (!beat) {
+        flash.classList.remove('counting');
+        playSound('go');
+        update();
+      } else if (Number(flash.textContent) !== beat) {
+        flash.textContent = beat;
+        playSound('count');
+      }
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (spell) {
+    if (phase === 'running') {
+      if (spell.remaining >= 0) tickSpell(delta);
+      else {
+        spell.remaining -= delta;
+        if (spell.remaining <= -1.65) {
+          closeSpell();
+          slowUntil = elapsed + 1.5;
+          checkFinish();
+          update();
+        }
+      }
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (phase === 'running') {
+    elapsed += delta;
+    if (combo && elapsed - lastCorrect > comboWindow) {
+      releaseCombo();
+      checkFinish();
+      update();
+    }
+    if (phase === 'running' && wrongSpaces && elapsed >= wrongSpaceDeadline) {
+      const points = wrongSpaces;
+      wrongSpaces = 0;
+      wrongKey(points);
+    }
+  }
+  if (phase === 'running') {
+    if (byId('sneezeMode').checked && !sneezed && round === sneezeRound && elapsed >= sneezeTime && cursor < cards.length) sneeze();
+    const next = cards[cursor];
+    if (phase === 'running' && !spell && !gems.length && elapsed >= nextGemAt) {
+      if (gemCount > 0 && introGems.length && !introSettled) {
+        launchGem(pick(introGems), true);
+      } else if (next && !pendingVictory) {
+        const kind = pickNextGem(next.char);
+        if (kind) launchGem(kind);
+      }
+    }
+    if (spell) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    for (const gem of gems) {
+      if (elapsed - gem.launched >= gemFlight) resolveGem(gem, false);
+    }
+    const speedFactor = elapsed < slowUntil ? .25 : 1;
+    const levelBoost = round === 0 ? 1 : 1 + .075 * (level - 1);
+    const movement = rounds[round].speed * levelBoost * delta;
+    if (elapsed < reverseUntil && next) {
+      const rightwardRoom = Math.max(0, launchX() - 30 - cardX(next));
+      offset += Math.min(movement, rightwardRoom);
+    } else {
+      offset -= movement * speedFactor;
+    }
+    updatePowers();
+    for (const entry of cards.slice(cursor)) {
+      if (phase !== 'running') break;
+      if (!entry.missed && cardX(entry) <= boundary()) missCard(entry);
+    }
+  }
+  if (phase !== 'paused') {
+    shots = shots.filter(shot => {
+      shot.age += delta;
+      if (shot.age < .35) return true;
+      shot.card.remove();
+      flash('rival');
+      return false;
+    });
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+function togglePause() {
+  if (phase === 'running') {
+    phase = 'paused';
+    byId('status').textContent = 'Paused. Find the F and J bumps before you resume.';
+  } else if (phase === 'paused') {
+    phase = 'running';
+    lastTime = null;
+    byId('status').textContent = rounds[round].cue;
+    byId('pause').blur();
+  }
+  update();
+}
+const rehearsal=byId('rehearsal');
+{
+  const entry=byId('rehearsal-input'),mode=byId('rehearsal-mode');
+  const hint=byId('rehearsal-hint'),target=byId('rehearsal-target');
+  let index=0;
+  function line(){
+    const lines=mode.selectedIndex?spellPools.flat():rounds.flatMap(item=>item.phrases||[item.text]);
+    target.textContent=lines[index%lines.length];
+    entry.value='';
+    hint.textContent='';
+    entry.focus();
+  }
+  byId('rehearsal-open').onclick=()=>{
+    if(phase==='running')togglePause();
+    index=0;
+    rehearsal.showModal();
+    line();
+  };
+  mode.onchange=()=>{index=0;line()};
+  byId('rehearsal-next').onclick=()=>{index++;line()};
+  byId('rehearsal-done').onclick=()=>rehearsal.close();
+  rehearsal.onclose=()=>byId(phase==='paused'?'pause':'rehearsal-open').focus();
+  entry.oninput=()=>{
+    const text=target.textContent;
+    const i=[...entry.value].findIndex((char,n)=>char!==text[n]);
+    hint.textContent=entry.value===text?'Line complete!':i<0?'':i>=text.length?'Remove the extra letters.':
+      'Check position '+(i+1)+'. Try '+(text[i]===' '?'Space':text[i])+'.';
+  };
+}
+function openOptions() {
+  if (options.open) return;
+  spaceTaps = [];
+  resumeAfterOptions = phase === 'running';
+  if (resumeAfterOptions) togglePause();
+  byId('optionsButton').blur();
+  document.activeElement?.blur();
+  options.showModal();
+}
+options.onclose = () => {
+  if (resumeAfterOptions && phase === 'paused') togglePause();
+  if(phase!=='running')byId('optionsButton').focus();
+  else document.activeElement?.blur();
+  resumeAfterOptions = false;
+};
+byId('optionsButton').onclick = openOptions;
+byId('closeOptions').onclick = () => options.close();
+byId('confirmReset').onclick = () => {
+  level = 1;
+  round = 0;
+  gameStarted = false;
+  sneezed = false;
+  resumeAfterOptions = false;
+  startKeys.clear();
+  saveProgress();
+  prepare();
+  byId('start').textContent = 'Start battle';
+  byId('resetProgress').open = false;
+  options.close();
+};
+const heldShift = new Set();
+window.addEventListener('keydown', event => {
+  if(rehearsal.open)return;
+  if (event.key === 'Shift') {
+    heldShift.add(event.code);
+    setShiftFingerprint(event.code, true);
+  }
+  if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (options.open) return;
+  if (!event.repeat) flashKey(event);
+  const key = event.key.toLowerCase();
+  if (!event.repeat && (key === 'f' || key === 'j')) {
+    startKeys.add(key);
+    if (canStartWithChord() && startKeys.has('f') && startKeys.has('j')) {
+      event.preventDefault();
+      startKeys.clear();
+      start();
+      return;
+    }
+  }
+  if (event.key === ' ' && !event.repeat) {
+    const now = event.timeStamp;
+    spaceTaps = spaceTaps.filter(time => now - time <= 550);
+    spaceTaps.push(now);
+    if (spaceTaps.length === 3) {
+      event.preventDefault();
+      wrongSpaces = 0;
+      openOptions();
+      return;
+    }
+  } else if (!event.repeat && event.key.length === 1) {
+    spaceTaps = [];
+    if (wrongSpaces && phase === 'running' && countdown === 0) {
+      const points = wrongSpaces;
+      wrongSpaces = 0;
+      wrongKey(points);
+    }
+  }
+  if (event.key === 'Escape' && !event.repeat) togglePause();
+  if (phase !== 'running' || event.key.length !== 1) return;
+  if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
+  event.preventDefault();
+  if (event.repeat || countdown > 0) return;
+  if (spell) {
+    if (spell.remaining === 0) typeSpell(event.key);
+    return;
+  }
+  if (cursor === cards.length) return;
+  const next = cards[cursor];
+  const x = cardX(next);
+  if (x + 29 >= launchX()) return;
+  if (event.key === next.char && (!shiftFor(next.char) || heldShift.has('Shift' + shiftFor(next.char)))) {
+    const currentWave = cards;
+    resolve(true);
+    if (phase === 'running' && currentWave === cards) byId('status').textContent = rounds[round].cue;
+    draw();
+  } else if (event.key === ' ') {
+    wrongSpaces++;
+    wrongSpaceDeadline = elapsed + .56;
+  } else {
+    wrongKey();
+  }
+});
+window.addEventListener('pointermove', event => {
+  if (phase === 'running' && gems.length && (event.movementX || event.movementY)) {
+    slowUntil = Math.max(slowUntil, elapsed + .65);
+  }
+});
+byId('sneezeMode').onchange = () => {
+  if (byId('sneezeMode').checked) {
+    enableAudio();
+    if (!sneezed && (phase === 'running' || phase === 'paused')) {
+      sneezeRound = round;
+      sneezeTime = elapsed + randomBetween(.35, .9);
+    }
+  }
+};
+window.addEventListener('keyup', event => {
+  heldShift.delete(event.code);
+  setShiftFingerprint(event.code, false);
+  if (event.key) startKeys.delete(event.key.toLowerCase());
+});
+window.addEventListener('blur', () => {
+  for (const code of heldShift) setShiftFingerprint(code, false);
+  heldShift.clear();
+  startKeys.clear();
+  if (phase === 'running') togglePause();
+});
+byId('start').onclick = start;
+byId('pause').onclick = togglePause;
+byId('dexter').onclick = activateShield;
+buildKeyboard();
+prepare();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

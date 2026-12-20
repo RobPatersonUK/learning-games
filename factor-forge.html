@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#16152e">
 <title>Dexter’s Fireball Battle — Factor Forge</title>
+<link rel="stylesheet" href="./learning-ui.css">
 <style>
 :root{font-family:system-ui,-apple-system,sans-serif;color:#f5f1ff;background:#121226}*{box-sizing:border-box}body{margin:0}main{max-width:1050px;margin:auto;padding:14px}h1{font-size:clamp(22px,4vw,36px);margin:5px 0}.sub{color:#c8c3e7}.panel{background:#232343;border:2px solid #484676;border-radius:16px;padding:13px;margin:12px 0}.top{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}button,select{font:inherit;border-radius:10px;border:2px solid #8b86bd;background:#37345d;color:white;padding:10px 12px;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #ffe17c}button:active{transform:scale(.98)}.battle{display:flex;align-items:center;justify-content:space-around;gap:12px;min-height:125px;background:linear-gradient(#242347,#363058);border-radius:12px;text-align:center}.sprite{font-size:44px;line-height:1.2}.monster{font-size:58px}.health{height:12px;background:#5e3148;border-radius:10px;overflow:hidden;margin:8px 0}.health span{display:block;background:#ff6b91;height:100%;transition:width .4s}.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.controls label{display:flex;align-items:center;gap:6px}.controls input{width:22px;height:22px}.track{margin:18px 0}.trackhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.scroll{overflow-x:auto;touch-action:pan-x;border:1px solid #54507b;border-radius:12px;background:#181831;padding:8px 0}.line{display:block;height:150px;max-width:none}.tick{cursor:pointer;touch-action:manipulation}.tick:focus{outline:none}.tick:focus-visible rect{stroke:#fff;stroke-width:3}.result{font-size:19px;font-weight:700;min-height:30px}.hint{color:#ffdf79}.success{color:#8effbb}.small{font-size:13px;color:#c8c3e7}.pill{padding:4px 9px;border-radius:20px;background:#48416b}.footer{display:flex;gap:10px;flex-wrap:wrap}.screenreader{position:absolute;left:-9999px}@media(max-width:600px){.sprite{font-size:34px}.monster{font-size:44px}.panel{padding:10px}.battle{min-height:105px}}
 a {color:#c8c3e7}
@@ -27,38 +28,49 @@ button:disabled {opacity:.55;cursor:default}
 .fusion {animation:fusion .4s ease-out}
 @keyframes fusion {from {transform:scale(.5);opacity:.4} to {transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce) {.fusion {animation:none}}
+
+.learning-ui .ui-panel { min-width:0 }
+.learning-ui .controls label { flex-wrap:wrap }
+.learning-ui .controls select { max-width:100% }
+.learning-ui .footer { flex-wrap:wrap }
+.learning-ui .battle > div { min-width:0; overflow-wrap:anywhere }
+@media(max-width:520px){
+ .learning-ui .battle { font-size:1rem }
+ .learning-ui .ui-shell { padding:10px }
+ .learning-ui .ui-panel { padding:10px }
+}
 </style>
-<body>
-<main>
-  <nav><a data-game-navigation href="./index.html#games">← All games</a></nav>
+<body class="learning-ui">
+<main class="ui-shell">
+  <nav class="ui-nav"><a class="ui-link" data-game-navigation href="./index.html#games">← All games</a></nav>
   <header class="top">
     <div><h1>🔥 Dexter’s Factor Forge</h1><div class="sub">Bundle sparks to power your fireball!</div></div>
     <strong id="level"></strong>
   </header>
-  <section class="panel">
+  <section class="panel ui-panel">
     <div class="battle">
       <div><div class="sprite">🗡️ 🔥</div><strong>Dexter</strong></div>
       <div><div class="sprite">✨ 🪄</div><strong>Forge Mage</strong></div>
       <div><div class="monster" id="monster"></div><strong id="enemy"></strong><div class="health"><span id="hp"></span></div></div>
     </div>
   </section>
-  <section class="panel">
-    <div class="controls">
-      <label>Battle <select id="battle"></select></label>
-      <button id="sound" type="button" aria-pressed="true">Sound on</button>
-      <button id="voice" type="button" aria-pressed="true">Voice on</button>
+  <section class="panel ui-panel">
+    <div class="controls ui-row">
+      <label>Battle <select class="ui-control" id="battle"></select></label>
+      <button class="ui-control" id="sound" type="button" aria-pressed="true">Sound on</button>
+      <button class="ui-control" id="voice" type="button" aria-pressed="true">Voice on</button>
     </div>
     <h2 id="challenge"></h2>
     <p>Put the same number of sparks in every bundle. Find the biggest bundle size that uses up both colours.</p>
     <p class="guide" id="guide"></p>
     <strong id="size-label">Tap a bundle size</strong>
     <div class="sizes" id="sizes" role="group" aria-labelledby="size-label"></div>
-    <div class="controls">
-      <button type="button" id="reset">↻ Retry battle</button>
+    <div class="controls ui-row">
+      <button class="ui-control" type="button" id="reset">↻ Retry battle</button>
     </div>
     <div id="tracks"></div>
-    <div class="result" id="feedback" role="status" aria-live="polite"></div>
-    <div class="footer"><span class="pill" id="best"></span><button id="next" hidden>Next battle ➜</button></div>
+    <div class="result ui-status" id="feedback" role="status" aria-live="polite"></div>
+    <div class="footer"><span class="pill" id="best"></span><button class="ui-control ui-primary" id="next" hidden>Next battle ➜</button></div>
   </section>
 </main>
 <script>
@@ -254,14 +266,15 @@ function render() {
     button.disabled = won;
     button.setAttribute('aria-pressed', choices[i] === selected);
   });
-  $('best').textContent = best ? 'Biggest shared size found · ' + best : 'Find a size that fits both colours';
+  $('best').textContent = best ? 'Best this battle · ' + best : 'Find a size that fits both colours';
   $('hp').style.width = won ? '0%' : best ? '65%' : '100%';
-  $('next').hidden = !won || picker.selectedIndex === battles.length - 1;
+  $('next').hidden = !won;
+  $('next').textContent = picker.selectedIndex === battles.length - 1 ? 'Play from battle 1' : 'Next battle ➜';
 }
 
 $('reset').onclick = picker.onchange = startBattle;
 $('next').onclick = () => {
-  picker.selectedIndex++;
+  picker.selectedIndex = (picker.selectedIndex + 1) % battles.length;
   startBattle();
   $('sizes').firstElementChild.focus();
 };

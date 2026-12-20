@@ -163,7 +163,14 @@ let storeWorks = true;
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+    for (const [id, data] of Object.entries(saved)) {
+      if (!Array.isArray(data?.recent) ||
+          !data.recent.every(item => typeof item?.signature === 'string' && typeof item.correct === 'boolean') ||
+          !['attempts','correct','checkpoints','badges'].every(k => Number.isSafeInteger(data[k]) && data[k]>=0))
+        delete saved[id];
+    }
+    return saved;
   } catch { return {}; }
 }
 let progress = load();
