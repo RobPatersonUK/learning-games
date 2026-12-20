@@ -153,7 +153,7 @@ const skills = [
   }]
 ];
 
-const isTest = new URLSearchParams(location.search).get('mode') === 'test';
+const isTest = (window.learningTestMode ?? (new URLSearchParams(location.search).has('test') || new URLSearchParams(location.search).get('mode') === 'test'));
 const key = isTest ? 'dexter-fraction-circuit-test-v1' : 'dexter-fraction-circuit-v1';
 if (isTest) {
   get('test-mode').hidden = false;

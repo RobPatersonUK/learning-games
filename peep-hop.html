@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<script src="./game-navigation.js" defer></script>
+<script src="./game-navigation.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="peep-hop-sync-url" content="https://peep-hop-progress.rpaterson.workers.dev/progress">
 <meta name="theme-color" content="#16152e">
@@ -326,7 +326,7 @@ button:active { transform: scale(.98); }
   <header class="game-header">
     <h1><span class="peep-chick" aria-hidden="true"></span> Dexter’s Peep Hop</h1>
     <nav class="home-nav" aria-label="Games">
-      <a class="home-icon" data-game-navigation href="./" aria-label="Home"><span aria-hidden="true">🏠</span></a>
+      <a class="home-icon" data-game-navigation href="./index.html#games" aria-label="Home"><span aria-hidden="true">🏠</span></a>
       <strong class="pill test-badge" id="test-mode" hidden>Test mode</strong>
     </nav>
     <div class="scoreboard" aria-label="Game scores">
@@ -420,7 +420,7 @@ const currentScoreDisplay = document.getElementById('current-score');
 const masteryMeter = document.getElementById('mastery-meter');
 const masteryBars = [1, 2, 3, 4].map(level => document.getElementById('mastery-level-' + level));
 const fireworks = document.getElementById('fireworks');
-const testMode = new URLSearchParams(window.location?.search).get('mode') === 'test';
+const testMode = (window.learningTestMode ?? (new URLSearchParams(location.search).has('test') || new URLSearchParams(location.search).get('mode') === 'test'));
 const progressKey = testMode ? 'peep-hop-test-progress-v1' : 'peep-hop-progress-v1';
 if (testMode) {
   document.getElementById('test-mode').hidden = false;
@@ -1001,7 +1001,7 @@ const syncButton = document.getElementById('connect-progress');
 const syncStatus = document.getElementById('sync-status');
 const configuredSyncEndpoint = document.querySelector('meta[name="peep-hop-sync-url"]').content.trim().replace(/\/$/, '');
 const syncEndpoint = testMode && configuredSyncEndpoint ? configuredSyncEndpoint + '/test' : configuredSyncEndpoint;
-const pairingKey = 'peep-hop-pairing-v1';
+const pairingKey = testMode ? 'peep-hop-test-pairing-v1' : 'peep-hop-pairing-v1';
 let pairingCode;
 let syncRunning = false;
 let syncAgain = false;
