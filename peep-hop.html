@@ -389,11 +389,12 @@ button:active { transform: scale(.98); }
       <span id="local-save-warning" role="status" hidden>Could not save on this device.</span>
       <strong id="test-mode" hidden>Test mode</strong>
       <button class="ui-control" id="sound-toggle" aria-pressed="true">Sound on</button>
+      <button class="ui-control" id="end-run" type="button" aria-label="End run and return to start" hidden>End run</button>
     </nav>
     <h1><span class="peep-chick" aria-hidden="true"></span> Dexter’s Peep Hop</h1>
 
     <div class="scoreboard" aria-label="Game scores">
-      <button class="next-question" id="next" type="button" disabled>Next question ➜</button>
+      <button class="next-question" id="next" type="button" hidden disabled>Next question ➜</button>
       <div class="score-tile"><span>Current score</span><strong id="current-score">0</strong></div>
       <div class="score-tile"><span>High score</span><strong id="high-score">0</strong></div>
     </div>
@@ -738,7 +739,8 @@ function snapshot() {
 }
 
 function saveProgress(sync = true) {
-  const progress = questionIndex >= 0 ? snapshot() : savedProgress;
+  const hasQuestion = questionIndex >= 0 && validFact([question, factor, missingFactor]);
+  const progress = hasQuestion ? snapshot() : savedProgress ?? learning.checkpoint;
   if (!progress) return;
   storeProgress({ ...progress, learning });
   if (sync) queueSync();
@@ -828,12 +830,8 @@ function chooseQuestion() {
   const facts = factProgress();
   const levels = masteryLevels();
   const checkpoint = learning.checkpoint;
-  if (checkpoint && checkpoint.tierIndex > tierIndex) {
-    tierIndex = checkpoint.tierIndex;
-    pendingQuestions = [...checkpoint.pendingQuestions];
-    questionIndex = Math.max(questionIndex, checkpoint.questionIndex);
-  }
-  tierIndex = Math.max(0, tierIndex);
+  tierIndex = Math.max(0, tierIndex, checkpoint?.tierIndex ?? 0);
+  questionIndex = Math.max(questionIndex, checkpoint?.questionIndex ?? -1);
   while (tierIndex < questionSets.length - 1) {
     const products = questionSets[tierIndex].filter(fact => !fact[2]);
     const keypadReady = products.filter(fact => (levels.get(factKey(fact)) ?? 0) >= 3).length;
@@ -952,7 +950,7 @@ function speakQuestion() {
   speak(missingFactor
     ? 'What times ' + factor + ' equals ' + question * factor + '?'
     : 'What is ' + question + ' times ' + factor + '?', () => {
-    if (activeRound === roundId) recallStart = performance.now();
+    if (activeRound === roundId) recallStart = runClock();
   });
 }
 
@@ -1006,7 +1004,7 @@ function finishAnswer() {
   landing = product;
   tapped.set(lastTap, 'landed');
   const firstTap = remaining === startingPeeps - 1;
-  const quick = Number.isFinite(recallStart) && performance.now() - recallStart <= recallWindow;
+  const quick = Number.isFinite(recallStart) && runClock() - recallStart <= recallWindow;
   const status = firstTap && quick && !helpUsed ? (recall ? 'recalled' : 'ready') : 'practising';
   banked += remaining;
   if (status === 'practising' && (missedFact || recall)) {
@@ -1048,7 +1046,7 @@ function hop(number) {
   const stage = runStage;
   checkPracticeEnd();
   if (stage !== runStage) return;
-  if (runStage !== 'practice') return;
+  if (runStage !== 'practice' || pauseStarted !== null) return;
   if (landing === question * factor) return;
   remaining = Math.max(0, remaining - 1);
   lastTap = number;
@@ -1117,10 +1115,7 @@ function mergeLearning(remote) {
   };
   banked = learning.baseline + learning.events.reduce((total, event) => total + (event.kind === 'run' ? 0 : event.peeps), 0);
   if (questionIndex < 0 && learning.checkpoint) {
-    const resume = laterCheckpoint(savedProgress, learning.checkpoint);
-    savedProgress = { ...resume, banked };
-    tierIndex = savedProgress.tierIndex;
-    startButton.textContent = 'Continue game';
+    savedProgress = { ...laterCheckpoint(savedProgress, learning.checkpoint), banked };
   }
   if (savedProgress || questionIndex >= 0) saveProgress(false);
   updateProgressDisplay();
@@ -1213,31 +1208,7 @@ function setupSync() {
 let savedProgress = readProgress();
 const sessionId = newId();
 learning = savedProgress?.learning ?? { baseline: savedProgress?.banked ?? 0, events: [], checkpoint: null };
-if (savedProgress) {
-  tierIndex = savedProgress.tierIndex;
-  banked = savedProgress.banked;
-  startButton.textContent = 'Continue game';
-}
-function restoreProgress(saved, narrate = true) {
-  ({ tierIndex, questionIndex, pendingQuestions, reviewing, banked } = saved);
-  pendingQuestions = [...pendingQuestions];
-  recall = Boolean(saved.recall);
-  roundId = saved.roundId ?? newId();
-  reviewQueue.splice(0, reviewQueue.length, ...saved.reviewQueue);
-  [question, factor, missingFactor] = saved.fact;
-  missedFact = false;
-  restart();
-  if (saved.earned === null) {
-    if (narrate) speakQuestion();
-    return;
-  }
-  landing = question * factor;
-  remaining = saved.earned;
-  lastTap = missingFactor ? question : landing;
-  tapped.set(lastTap, 'landed');
-  showArray(lastTap);
-  draw('Question complete. Ready for the next one?');
-}
+if (savedProgress) banked = savedProgress.banked;
 
 const highScoreDisplay = document.getElementById('high-score');
 const runResults = document.getElementById('run-results');
@@ -1253,6 +1224,7 @@ const bossInput = document.getElementById('boss-input');
 const bossKeypad = document.getElementById('boss-keypad');
 const bossSubmit = document.getElementById('boss-submit');
 const game = document.getElementById('game');
+const endRunButton = document.getElementById('end-run');
 const practiceTime = testMode ? 30000 : 120000;
 document.getElementById('timing').textContent='Start game gives you '+(testMode?'30 seconds':'2 minutes')+' before the boss battle. Choose untimed practice to skip the clock.';
 {
@@ -1294,6 +1266,8 @@ const masteryChallengeLimit = 2;
 let runStage = 'idle';
 let runTimer;
 let practiceUntil;
+let pauseStarted = null;
+let pausedDuration = 0;
 let runId;
 let practicePeeps;
 let practiceTierSum;
@@ -1361,10 +1335,13 @@ function highScore() {
   return learning.events.reduce((best, event) => event.kind === 'run' ? Math.max(best, event.score) : best, 0);
 }
 
+function runClock() {
+  return (pauseStarted ?? performance.now()) - pausedDuration;
+}
+
 function onPracticeTimer() {
-  if (runStage !== 'practice') return;
-  // A browser timeout can fire just before the wall-clock deadline.
-  const remainingMs = practiceUntil - Date.now();
+  if (runStage !== 'practice' || pauseStarted !== null) return;
+  const remainingMs = practiceUntil - runClock();
   if (remainingMs > 0) {
     runTimer = setTimeout(onPracticeTimer, remainingMs);
     return;
@@ -1373,7 +1350,7 @@ function onPracticeTimer() {
 }
 
 function checkPracticeEnd() {
-  if (runStage !== 'practice' || Date.now() < practiceUntil) return;
+  if (runStage !== 'practice' || pauseStarted !== null || runClock() < practiceUntil) return;
   if (landing === question * factor) beginBoss();
   else feedback.textContent = 'Finish this question, then take on the boss.';
 }
@@ -1398,8 +1375,11 @@ function startRun() {
   practiceTierSum = 0;
   bossScore = 0;
   next.textContent = 'Next question ➜';
-  const startTime = Date.now();
-  practiceUntil = startTime + practiceTime;
+  next.hidden = false;
+  endRunButton.hidden = false;
+  pausedDuration = 0;
+  pauseStarted = document.hidden ? performance.now() : null;
+  practiceUntil = runClock() + practiceTime;
   game.classList.add('is-playing');
   feedback.hidden = false;
   startButton.hidden = true;
@@ -1409,23 +1389,15 @@ function startRun() {
   bossEntry.hidden = true;
   playArea.hidden = false;
 
-  if (savedProgress) {
-    const saved = savedProgress;
-    savedProgress = null;
-    if (saved.earned === null && (saved.fact[0] === 1 || saved.fact[1] === 1)) {
-      restoreProgress(saved, false);
-      if (chooseQuestion()) speakQuestion();
-    } else {
-      restoreProgress(saved);
-    }
-  } else if (questionIndex < 0 || landing === question * factor) {
-    if (chooseQuestion()) speakQuestion();
-  } else {
-    restart(remaining);
-    speakQuestion();
-  }
+  const checkpoint = learning.checkpoint ?? savedProgress;
+  tierIndex = Math.max(tierIndex, checkpoint?.tierIndex ?? 0);
+  questionIndex = Math.max(questionIndex, checkpoint?.questionIndex ?? -1, savedProgress?.questionIndex ?? -1);
+  pendingQuestions = [];
+  reviewing = false;
+  reviewQueue.splice(0, reviewQueue.length, ...(checkpoint?.reviewQueue ?? []));
+  if (chooseQuestion()) speakQuestion();
 
-  runTimer = setTimeout(onPracticeTimer, practiceTime);
+  onPracticeTimer();
   if (playArea.hidden) {
     beginBoss();
   } else {
@@ -1437,14 +1409,14 @@ function recordPracticeRound(peeps, tier) {
   practiceCount++;
   practicePeeps += peeps;
   practiceTierSum += tier;
-  if (Date.now() >= practiceUntil) beginBoss();
+  checkPracticeEnd();
 }
 
 function beginBoss() {
   if (runStage !== 'practice') return;
   runStage = 'boss';
   clearTimeout(runTimer);
-  bossStartedAt = Date.now();
+  bossStartedAt = runClock();
   bossFinishedAt = bossStartedAt;
   unlockedBossFacts = new Set(learning.events.flatMap(event => event.keypadFacts ?? []).map(factKey));
   newlyUnlockedBossFacts = [];
@@ -1505,7 +1477,7 @@ function showBossQuestion() {
   if (bossUsesKeypad && bossIndex < bossLimit) bossKeypadCount++;
   bossLabel.textContent = bossIndex < bossLimit ? 'Boss Battle' : 'Mastery Challenge';
   bossAnswered = false;
-  bossQuestionStartedAt = performance.now();
+  bossQuestionStartedAt = runClock();
   next.textContent = 'Next question ➜';
   showEquation(groups + ' × ' + size + ' = ?');
   feedback.classList.remove('complete');
@@ -1541,7 +1513,7 @@ function showBossQuestion() {
   focusEquation();
   speak('What is ' + groups + ' times ' + size + '?', () => {
     if (runStage === 'boss' && !bossAnswered && bossFacts[bossIndex] === fact) {
-      bossQuestionStartedAt = performance.now();
+      bossQuestionStartedAt = runClock();
     }
   });
 }
@@ -1579,15 +1551,15 @@ function handleBossKey(event) {
 }
 
 function answerBoss(value) {
-  if (runStage !== 'boss' || bossAnswered) return;
+  if (runStage !== 'boss' || bossAnswered || pauseStarted !== null) return;
   bossAnswered = true;
   const fact = bossFacts[bossIndex];
   const [groups, size] = fact;
   const answer = groups * size;
   const correct = value === answer;
   if (bossIndex < bossLimit && correct) bossScore++;
-  if (bossIndex === bossLimit - 1) bossFinishedAt = Date.now();
-  const elapsedMs = Math.ceil(performance.now() - bossQuestionStartedAt);
+  if (bossIndex === bossLimit - 1) bossFinishedAt = runClock();
+  const elapsedMs = Math.ceil(runClock() - bossQuestionStartedAt);
   bossAnswers.push({
     fact: [groups, size], mode: bossUsesKeypad ? 'keypad' : 'choices',
     answer: value, correct, elapsedMs, challenge: bossIndex >= bossLimit
@@ -1630,6 +1602,7 @@ function answerBoss(value) {
 
 function finishRun() {
   runStage = 'summary';
+  endRunButton.hidden = true;
   window.speechSynthesis?.cancel();
   game.classList.remove('is-playing');
   playArea.hidden = true;
@@ -1998,6 +1971,47 @@ function playCelebrationAudio(victory) {
   }
 }
 
+function abandonRun() {
+  if (runStage !== 'practice' && runStage !== 'boss') return;
+  clearTimeout(runTimer);
+  runStage = 'idle';
+  pauseStarted = null;
+  window.speechSynthesis?.cancel();
+  game.classList.remove('is-playing');
+  for (const element of [playArea, bossChoices, bossEntry, bossLabel, feedback, next, endRunButton]) {
+    element.hidden = true;
+  }
+  startButton.hidden = false;
+  howToPlay.hidden = false;
+  runBreakdown.hidden = true;
+  next.disabled = true;
+  prompt.textContent = '';
+  practiceCount = 0;
+  practicePeeps = 0;
+  practiceTierSum = 0;
+  bossScore = 0;
+  displayedHeap = undefined;
+  updateProgressDisplay();
+  renderHistory();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (runStage !== 'practice' && runStage !== 'boss') return;
+  if (document.hidden) {
+    if (pauseStarted === null) pauseStarted = performance.now();
+    clearTimeout(runTimer);
+  } else if (pauseStarted !== null) {
+    pausedDuration += performance.now() - pauseStarted;
+    pauseStarted = null;
+    onPracticeTimer();
+  }
+});
+window.addEventListener('pagehide', abandonRun);
+endRunButton.addEventListener('click', () => {
+  abandonRun();
+  startButton.focus();
+});
+
 updateProgressDisplay();
 renderHistory();
 setupSync();
@@ -2007,7 +2021,7 @@ function advanceQuestion() {
   const stage = runStage;
   checkPracticeEnd();
   if (stage !== runStage) return;
-  if (next.disabled) return;
+  if (next.disabled || pauseStarted !== null) return;
   if (runStage === 'summary') {
     startRun();
     return;
@@ -2018,8 +2032,6 @@ function advanceQuestion() {
     return;
   }
   if (runStage !== 'practice') return;
-  const checkpoint = learning.checkpoint;
-  if (checkpoint && checkpoint.questionIndex > questionIndex) restoreProgress({ ...checkpoint, banked }, false);
   if (chooseQuestion()) {
     speakQuestion();
     focusEquation();
