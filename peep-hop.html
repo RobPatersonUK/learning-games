@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="./game-navigation.js?v=2"></script>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="peep-hop-sync-url" content="https://peep-hop-progress.rpaterson.workers.dev/progress">
 <meta name="theme-color" content="#16152e">
 <title>Dexter’s Peep Hop</title>
@@ -293,7 +293,12 @@ button:active { transform: scale(.98); }
   .is-playing .boss-choices { width: min(100%, 36rem); }
 
 }
-#game { font-size:1rem; line-height:normal }
+#game {
+  --top-clearance: max(14px, calc(env(safe-area-inset-top, 0px) + 8px));
+  font-size: 1rem; line-height: normal; padding-top: var(--top-clearance);
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
 #game .game-header { grid-template-rows:auto auto auto }
 #game .ui-nav { grid-area:1 / 1 / 2 / -1 }
 #game .game-header h1 { grid-area:2 / 1 / 3 / 4; margin:0 }
@@ -301,18 +306,19 @@ button:active { transform: scale(.98); }
 #game .mastery-meter { grid-area:2 / 4 / 4 / 5 }
 #game .ui-control { padding:8px 12px }
 #game .game-controls { flex-wrap:wrap }
-#game.is-playing { max-width: none; padding: 4px; }
+#game.is-playing {
+  max-width: none; padding: var(--top-clearance) max(4px, env(safe-area-inset-right, 0px))
+    max(4px, env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
+}
 #game.is-playing .game-header {
-  grid-template: auto / minmax(0, 1fr) auto; gap: 4px;
+  grid-template: auto / minmax(0, 1fr); gap: 4px;
   align-items: center; padding-inline: 4px;
 }
 #game.is-playing .game-header h1,
 #game.is-playing .mastery-meter,
-#game.is-playing .scoreboard .score-tile { display: none; }
+#game.is-playing .scoreboard { display: none; }
 #game.is-playing .ui-nav { grid-area: 1 / 1; min-width: 0; gap: 6px; }
 #game.is-playing .ui-nav .ui-control { margin-inline-start: 0; }
-#game.is-playing .scoreboard { grid-area: 1 / 2; display: block; }
-#game.is-playing #next { min-height: 44px; padding: 4px 8px; }
 #game.is-playing:has(#play-area:not([hidden])) { display: block; height: auto; }
 #game.is-playing .panel:has(#play-area:not([hidden])) {
   display: grid; grid-template: auto auto auto / minmax(0, 1fr) auto;
@@ -330,12 +336,31 @@ button:active { transform: scale(.98); }
   grid-area: 1 / 2; display: flex; flex-direction: row; gap: 2px;
 }
 #game.is-playing .wallet .peep-token { width: 1.14em; font-size: clamp(11px, 3vw, 19px); }
-#game.is-playing #play-area { grid-area: 3 / 1 / 4 / -1; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+#game.is-playing #play-area {
+  grid-area: 3 / 1 / 4 / -1;
+  grid-template-columns: minmax(0, 1fr) clamp(76px, 21vw, 184px);
+  gap: 5px; align-items: start;
+}
 #game.is-playing .number-board { display: block; border: 0; }
 #game.is-playing .grid { gap: 2px; padding: 0; }
-#game.is-playing .square { min-height: max(44px, calc((100dvh - 118px) / 15)); line-height: 1; }
-#game.is-playing .array-panel { padding: 8px; }
-#game.is-playing .array-panel p { margin-bottom: 6px; }
+#game.is-playing .square { min-height: max(44px, calc((100dvh - var(--top-clearance) - 114px) / 15)); line-height: 1; }
+#game.is-playing .array-panel { padding: 3px; min-width: 0; }
+#game.is-playing .array { width: 100%; max-height: none; overflow: visible; gap: 1px; }
+#game.is-playing .array-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1px; }
+#game.is-playing .array-dot { width: 100%; }
+.answer-sting #prompt { color: #8effbb; }
+.answer-sting :is(.square.latest.found, .boss-selected.boss-correct, #boss-input.boss-correct) {
+  outline: 2px solid #aeffce; outline-offset: -2px;
+  animation: answer-sting 650ms ease-out both;
+}
+@keyframes answer-sting {
+  0% { box-shadow: inset 0 0 0 2px #c8ffda, 0 0 0 #8effbb00; }
+  25% { box-shadow: inset 0 0 12px #8effbb, 0 0 12px #8effbb; }
+  100% { box-shadow: inset 0 0 0 2px #8effbb, 0 0 0 #8effbb00; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-sting :is(.square.latest.found, .boss-selected.boss-correct, #boss-input.boss-correct) { animation: none; }
+}
 @media (min-width: 661px) {
   #game.is-playing .panel:has(#play-area:not([hidden])) {
     grid-template: 28px auto / auto minmax(0, 1fr) auto;
@@ -346,7 +371,7 @@ button:active { transform: scale(.98); }
   }
   #game.is-playing .panel:has(#play-area:not([hidden])) .wallet { grid-area: 1 / 3; }
   #game.is-playing #play-area { grid-area: 2 / 1 / 3 / -1; }
-  #game.is-playing .square { min-height: max(44px, calc((100dvh - 107px) / 15)); }
+  #game.is-playing .square { min-height: max(44px, calc((100dvh - var(--top-clearance) - 103px) / 15)); }
 }
 @media (max-width: 400px) {
   #game.is-playing .game-header { font-size: .82rem; }
@@ -389,12 +414,11 @@ button:active { transform: scale(.98); }
       <span id="local-save-warning" role="status" hidden>Could not save on this device.</span>
       <strong id="test-mode" hidden>Test mode</strong>
       <button class="ui-control" id="sound-toggle" aria-pressed="true">Sound on</button>
-      <button class="ui-control" id="end-run" type="button" aria-label="End run and return to start" hidden>End run</button>
     </nav>
     <h1><span class="peep-chick" aria-hidden="true"></span> Dexter’s Peep Hop</h1>
 
     <div class="scoreboard" aria-label="Game scores">
-      <button class="next-question" id="next" type="button" hidden disabled>Next question ➜</button>
+      <button class="next-question" id="next" type="button" hidden disabled>Play again</button>
       <div class="score-tile"><span>Current score</span><strong id="current-score">0</strong></div>
       <div class="score-tile"><span>High score</span><strong id="high-score">0</strong></div>
     </div>
@@ -422,7 +446,7 @@ button:active { transform: scale(.98); }
         <li>Tap the answer on the number grid. Each try costs a Peep. Any Peeps left when you solve it go towards your score.</li>
         <li>Prime numbers, like 7, can only be made by multiplying 1 by the number itself. Most prime squares are dimmed when you’re finding a product.</li>
         <li>At the end of the round, you’ll take on the boss.</li>
-        <li>After a correct answer, tap <strong>Next question</strong>. On Mac, you can also press <strong>Space</strong>.</li>
+        <li>After a correct answer, the next question appears automatically.</li>
       </ul>
     </section>
     <strong class="pill boss-label" id="boss-label" hidden>Boss Battle</strong>
@@ -473,7 +497,6 @@ button:active { transform: scale(.98); }
         <div class="grid" id="grid" role="group" aria-label="Number grid, 1 to 150. Use arrow keys to move."></div>
       </div>
       <aside class="array-panel" aria-label="Multiplication array">
-        <p id="array-equation">Tap a multiple to see its array.</p>
         <div class="array" id="array" aria-hidden="true"></div>
       </aside>
     </div>
@@ -512,7 +535,7 @@ if (testMode) {
   document.title = 'Test mode · ' + document.title;
 }
 const array = document.getElementById('array');
-const arrayEquation = document.getElementById('array-equation');
+const arrayPanel = array.parentElement;
 const grid = document.getElementById('grid');
 const tableLength = 12;
 const gridWidth = 10;
@@ -672,8 +695,6 @@ function draw(message) {
   updateProgressDisplay();
   feedback.classList.toggle('complete', complete);
   feedback.textContent = message;
-  next.textContent = 'Next question ➜';
-  next.disabled = !complete;
   updateSquares();
 }
 
@@ -807,7 +828,7 @@ function restart(peeps = startingPeeps) {
   recallStart = Infinity;
   if (recall) {
     array.replaceChildren();
-    arrayEquation.textContent = 'Try this one from memory.';
+    arrayPanel.setAttribute('aria-label', 'Multiplication array hidden for recall');
   } else {
     showArray();
   }
@@ -848,7 +869,6 @@ function chooseQuestion() {
     prompt.textContent = 'All facts mastered!';
     feedback.textContent = 'You’ve mastered every fact in Peep Hop.';
     playArea.hidden = true;
-    next.disabled = true;
     return false;
   }
 
@@ -887,24 +907,11 @@ function showArray(selection = null) {
   const target = question * factor;
   const correct = selection !== null && (missingFactor ? selection === question : selection % factor === 0);
   const comparison = missingFactor ? Math.min(selection, tableLength) * factor : selection;
-  const dotCount = Math.max(target, comparison);
+  const dotCount = Math.min(tableLength * factor, Math.max(target, comparison));
   const colour = correct ? 'multiple' : 'incorrect';
 
-  if (missingFactor) {
-    arrayEquation.textContent = correct
-      ? question + ' × ' + factor + ' = ' + target
-      : 'Count the rows. There are ' + factor + ' dots in each row.';
-  } else if (selection === null) {
-    arrayEquation.textContent = question + ' rows of ' + factor;
-  } else {
-    const groups = Math.floor(selection / factor);
-    const remainder = selection % factor;
-    arrayEquation.textContent = correct
-      ? selection / factor + ' × ' + factor + ' = ' + selection
-        + (selection < target && target - selection === factor ? '. One more row of ' + factor + ' reaches the answer.' : '')
-        + (selection > target && selection - target === factor ? '. One fewer row of ' + factor + ' reaches the answer.' : '')
-      : groups + (groups === 1 ? ' full row' : ' full rows') + ' of ' + factor + ' and ' + remainder + ' left over.';
-  }
+  const rows = Math.ceil(dotCount / factor);
+  arrayPanel.setAttribute('aria-label', 'Multiplication array, ' + rows + ' rows with up to ' + factor + ' dots each');
 
   array.replaceChildren();
   for (let start = 0; start < dotCount; start += factor) {
@@ -1021,14 +1028,12 @@ function finishAnswer() {
   });
   learning.checkpoint = laterCheckpoint(learning.checkpoint, { ...snapshot(), completedAt });
   saveProgress();
-  const answeredFactor = factor;
-  const answeredQuestion = questionIndex;
-  playTone(true, () => {
-    if (runStage === 'practice' && questionIndex === answeredQuestion && landing === product) speakEquation(product, answeredFactor);
-  });
+  playTone(true);
+  game.classList.add('answer-sting');
   draw((status === 'recalled' ? 'Recalled from memory! ' : 'You found it! ') + 'You earned ' + remaining + (remaining === 1 ? ' Peep.' : ' Peeps.'));
   recordPracticeRound(remaining, factTiers.get(factKey([question, factor, missingFactor])) ?? tierIndex);
   updateProgressDisplay();
+  queueQuestionTransition(750);
 }
 
 function answerMissingFactor(number) {
@@ -1224,7 +1229,6 @@ const bossInput = document.getElementById('boss-input');
 const bossKeypad = document.getElementById('boss-keypad');
 const bossSubmit = document.getElementById('boss-submit');
 const game = document.getElementById('game');
-const endRunButton = document.getElementById('end-run');
 const practiceTime = testMode ? 30000 : 120000;
 document.getElementById('timing').textContent='Start game gives you '+(testMode?'30 seconds':'2 minutes')+' before the boss battle. Choose untimed practice to skip the clock.';
 {
@@ -1265,6 +1269,8 @@ const bossLimit = 6;
 const masteryChallengeLimit = 2;
 let runStage = 'idle';
 let runTimer;
+let transitionTimer;
+let transitionAt = null;
 let practiceUntil;
 let pauseStarted = null;
 let pausedDuration = 0;
@@ -1350,7 +1356,7 @@ function onPracticeTimer() {
 }
 
 function checkPracticeEnd() {
-  if (runStage !== 'practice' || pauseStarted !== null || runClock() < practiceUntil) return;
+  if (runStage !== 'practice' || pauseStarted !== null || transitionAt !== null || runClock() < practiceUntil) return;
   if (landing === question * factor) beginBoss();
   else feedback.textContent = 'Finish this question, then take on the boss.';
 }
@@ -1374,9 +1380,7 @@ function startRun() {
   practicePeeps = 0;
   practiceTierSum = 0;
   bossScore = 0;
-  next.textContent = 'Next question ➜';
-  next.hidden = false;
-  endRunButton.hidden = false;
+  next.hidden = true;
   pausedDuration = 0;
   pauseStarted = document.hidden ? performance.now() : null;
   practiceUntil = runClock() + practiceTime;
@@ -1409,7 +1413,6 @@ function recordPracticeRound(peeps, tier) {
   practiceCount++;
   practicePeeps += peeps;
   practiceTierSum += tier;
-  checkPracticeEnd();
 }
 
 function beginBoss() {
@@ -1478,11 +1481,9 @@ function showBossQuestion() {
   bossLabel.textContent = bossIndex < bossLimit ? 'Boss Battle' : 'Mastery Challenge';
   bossAnswered = false;
   bossQuestionStartedAt = runClock();
-  next.textContent = 'Next question ➜';
   showEquation(groups + ' × ' + size + ' = ?');
   feedback.classList.remove('complete');
   feedback.textContent = bossUsesKeypad ? 'Enter your answer.' : 'Choose the correct answer.';
-  next.disabled = true;
   playArea.hidden = true;
   bossChoices.hidden = bossUsesKeypad;
   bossChoices.replaceChildren();
@@ -1586,23 +1587,17 @@ function answerBoss(value) {
       button.setAttribute('aria-label', choice + ', ' + description);
     }
   }
-  const last = bossIndex === bossFacts.length - 1;
   playTone(correct);
+  game.classList.toggle('answer-sting', correct);
   feedback.classList.toggle('complete', correct);
   feedback.textContent = (correct ? 'Correct! ' : 'Good try. ') + groups + ' × ' + size + ' = ' + answer + '.'
     + (mastered ? ' Level 4 reached.' : unlocked ? ' Keypad unlocked for this fact.' : '');
-  if (last) {
-    finishRun();
-  } else {
-    next.disabled = false;
-    updateProgressDisplay();
-    next.focus({ preventScroll: true });
-  }
+  updateProgressDisplay();
+  queueQuestionTransition(correct ? 750 : 1200);
 }
 
 function finishRun() {
   runStage = 'summary';
-  endRunButton.hidden = true;
   window.speechSynthesis?.cancel();
   game.classList.remove('is-playing');
   playArea.hidden = true;
@@ -1610,7 +1605,6 @@ function finishRun() {
   bossEntry.hidden = true;
   bossLabel.hidden = true;
   next.disabled = true;
-  next.textContent = 'Results';
   prompt.textContent = 'Session complete';
   feedback.textContent = '';
   feedback.hidden = true;
@@ -1655,7 +1649,7 @@ function finishRun() {
   focusEquation();
   tallyScore(score, newBest);
   replayTimer = setTimeout(() => {
-    next.textContent = 'Start Game';
+    next.hidden = false;
     next.disabled = false;
   }, 3000);
 }
@@ -1974,11 +1968,14 @@ function playCelebrationAudio(victory) {
 function abandonRun() {
   if (runStage !== 'practice' && runStage !== 'boss') return;
   clearTimeout(runTimer);
+  clearTimeout(transitionTimer);
+  transitionAt = null;
+  game.classList.remove('answer-sting');
   runStage = 'idle';
   pauseStarted = null;
   window.speechSynthesis?.cancel();
   game.classList.remove('is-playing');
-  for (const element of [playArea, bossChoices, bossEntry, bossLabel, feedback, next, endRunButton]) {
+  for (const element of [playArea, bossChoices, bossEntry, bossLabel, feedback, next]) {
     element.hidden = true;
   }
   startButton.hidden = false;
@@ -2000,75 +1997,57 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (pauseStarted === null) pauseStarted = performance.now();
     clearTimeout(runTimer);
+    clearTimeout(transitionTimer);
   } else if (pauseStarted !== null) {
     pausedDuration += performance.now() - pauseStarted;
     pauseStarted = null;
     onPracticeTimer();
+    advanceQuestion();
   }
 });
 window.addEventListener('pagehide', abandonRun);
-endRunButton.addEventListener('click', () => {
-  abandonRun();
-  startButton.focus();
-});
 
 updateProgressDisplay();
 renderHistory();
 setupSync();
 startButton.addEventListener('click', startRun);
 
+function queueQuestionTransition(delay) {
+  transitionAt = runClock() + delay;
+  advanceQuestion();
+}
+
 function advanceQuestion() {
-  const stage = runStage;
-  checkPracticeEnd();
-  if (stage !== runStage) return;
-  if (next.disabled || pauseStarted !== null) return;
-  if (runStage === 'summary') {
-    startRun();
+  if (transitionAt === null || pauseStarted !== null) return;
+  clearTimeout(transitionTimer);
+  const remainingMs = transitionAt - runClock();
+  if (remainingMs > 0) {
+    transitionTimer = setTimeout(advanceQuestion, remainingMs);
     return;
   }
-  if (runStage === 'boss' && bossAnswered) {
-    bossIndex++;
-    showBossQuestion();
-    return;
-  }
-  if (runStage !== 'practice') return;
-  if (chooseQuestion()) {
-    speakQuestion();
-    focusEquation();
-  } else {
-    beginBoss();
+  transitionAt = null;
+  game.classList.remove('answer-sting');
+  if (runStage === 'boss') {
+    if (bossIndex === bossFacts.length - 1) {
+      finishRun();
+    } else {
+      bossIndex++;
+      showBossQuestion();
+    }
+  } else if (runStage === 'practice') {
+    checkPracticeEnd();
+    if (runStage !== 'practice') return;
+    if (chooseQuestion()) {
+      speakQuestion();
+      focusEquation();
+    } else {
+      beginBoss();
+    }
   }
 }
-next.addEventListener('click', advanceQuestion);
-let consumeSpaceRelease = false;
 
-const isSpace = event => event.code === 'Space' || event.key === ' ' || event.key === 'Spacebar';
-
-document.addEventListener('keydown', event => {
-  if (event.target.closest?.('#rehearse, #sound-toggle')) return;
-  if (!isSpace(event)) {
-    handleBossKey(event);
-    return;
-  }
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented ||
-    event.target.closest?.('textarea, select, [contenteditable], input:not([readonly])')) return;
-  const onAnswer = event.target.closest?.('#grid button, #boss-choices button, #boss-keypad button');
-  if (next.disabled && !onAnswer && !consumeSpaceRelease) return;
-  event.preventDefault();
-  event.stopPropagation?.();
-  consumeSpaceRelease = true;
-  if (!event.repeat && !next.disabled) {
-    focusEquation();
-    advanceQuestion();
-  }
-}, true);
-
-document.addEventListener('keyup', event => {
-  if (!isSpace(event) || !consumeSpaceRelease) return;
-  event.preventDefault();
-  event.stopPropagation?.();
-  consumeSpaceRelease = false;
-}, true);
+next.addEventListener('click', startRun);
+document.addEventListener('keydown', handleBossKey, true);
 </script>
 </body>
 </html>
