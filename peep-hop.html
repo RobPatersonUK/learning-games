@@ -217,7 +217,6 @@ button:active { transform: scale(.98); }
   border: 1px solid #54507b;
   border-radius: 12px;
 }
-.number-board .wallet { justify-content: center; padding: 5px 2px; border-right: 1px solid #54507b; }
 .grid {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
@@ -283,12 +282,6 @@ button:active { transform: scale(.98); }
   .is-playing #prompt { grid-area: 1 / 1; align-self: center; margin: 0 0 0 6px; }
   .is-playing #feedback { grid-area: 2 / 1 / 3 / -1; height: auto; min-height: 0; margin: 0 6px; font-size: .9rem; }
   .is-playing .play-area, .is-playing .boss-choices, .is-playing .boss-entry { grid-area: 3 / 1 / 4 / -1; }
-  .is-playing .panel:has(.play-area:not([hidden])) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(155px, 25%);
-    grid-template-rows: 40px 3.7rem minmax(0, 1fr);
-    column-gap: 6px;
-  }
-  .is-playing .panel:has(.play-area:not([hidden])) #prompt { grid-area: 1 / 1 / 2 / -1; }
   .is-playing .panel:has(.boss-label:not([hidden])) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 42px 44px 1.5rem minmax(0, 1fr);
@@ -298,20 +291,7 @@ button:active { transform: scale(.98); }
   .is-playing .panel:has(.boss-label:not([hidden])) #feedback { grid-area: 3 / 1; }
   .is-playing .boss-choices, .is-playing .boss-entry { grid-area: 4 / 1; justify-self: center; }
   .is-playing .boss-choices { width: min(100%, 36rem); }
-  .is-playing .panel:has(.play-area:not([hidden])) #feedback { grid-area: 2 / 4; align-self: start; }
-  .is-playing .play-area:not([hidden]) { display: contents; }
-  .is-playing .number-board { grid-area: 2 / 1 / 4 / 4; min-height: 0; }
-  .is-playing .array-panel { grid-area: 3 / 4; }
-  .is-playing .grid {
-    min-height: 0;
-    grid-template-rows: repeat(15, minmax(0, 1fr));
-    gap: 2px;
-    padding: 3px;
-  }
-  .is-playing .square { min-height: 0; line-height: 1; }
-  .is-playing .peep-token { font-size: clamp(14px, 3.4dvh, 30px); }
-  .is-playing .array-panel { min-height: 0; overflow: auto; }
-  .is-playing .array { max-height: none; overflow: visible; }
+
 }
 #game { font-size:1rem; line-height:normal }
 #game .game-header { grid-template-rows:auto auto auto }
@@ -321,7 +301,74 @@ button:active { transform: scale(.98); }
 #game .mastery-meter { grid-area:2 / 4 / 4 / 5 }
 #game .ui-control { padding:8px 12px }
 #game .game-controls { flex-wrap:wrap }
-#game.is-playing { padding:5px 8px }
+#game.is-playing { max-width: none; padding: 4px; }
+#game.is-playing .game-header {
+  grid-template: auto / minmax(0, 1fr) auto; gap: 4px;
+  align-items: center; padding-inline: 4px;
+}
+#game.is-playing .game-header h1,
+#game.is-playing .mastery-meter,
+#game.is-playing .scoreboard .score-tile { display: none; }
+#game.is-playing .ui-nav { grid-area: 1 / 1; min-width: 0; gap: 6px; }
+#game.is-playing .ui-nav .ui-control { margin-inline-start: 0; }
+#game.is-playing .scoreboard { grid-area: 1 / 2; display: block; }
+#game.is-playing #next { min-height: 44px; padding: 4px 8px; }
+#game.is-playing:has(#play-area:not([hidden])) { display: block; height: auto; }
+#game.is-playing .panel:has(#play-area:not([hidden])) {
+  display: grid; grid-template: auto auto auto / minmax(0, 1fr) auto;
+  column-gap: 6px; margin: 3px 0 0; padding: 0; border: 0; background: transparent;
+}
+#game.is-playing .panel:has(#play-area:not([hidden])) #prompt {
+  grid-area: 1 / 1; margin: 0; align-self: center;
+}
+#game.is-playing .panel:has(#play-area:not([hidden])) #feedback {
+  grid-area: 2 / 1 / 3 / -1; margin: 2px 0; height: 2.5em; min-height: 0;
+  font-size: .82rem; line-height: 1.25;
+}
+#game .wallet { display: none; }
+#game.is-playing .panel:has(#play-area:not([hidden])) .wallet {
+  grid-area: 1 / 2; display: flex; flex-direction: row; gap: 2px;
+}
+#game.is-playing .wallet .peep-token { width: 1.14em; font-size: clamp(11px, 3vw, 19px); }
+#game.is-playing #play-area { grid-area: 3 / 1 / 4 / -1; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+#game.is-playing .number-board { display: block; border: 0; }
+#game.is-playing .grid { gap: 2px; padding: 0; }
+#game.is-playing .square { min-height: max(44px, calc((100dvh - 118px) / 15)); line-height: 1; }
+#game.is-playing .array-panel { padding: 8px; }
+#game.is-playing .array-panel p { margin-bottom: 6px; }
+@media (min-width: 661px) {
+  #game.is-playing .panel:has(#play-area:not([hidden])) {
+    grid-template: 28px auto / auto minmax(0, 1fr) auto;
+  }
+  #game.is-playing .panel:has(#play-area:not([hidden])) #prompt { font-size: 1.55rem; }
+  #game.is-playing .panel:has(#play-area:not([hidden])) #feedback {
+    grid-area: 1 / 2; align-self: center; height: auto; max-height: 28px; margin: 0 4px;
+  }
+  #game.is-playing .panel:has(#play-area:not([hidden])) .wallet { grid-area: 1 / 3; }
+  #game.is-playing #play-area { grid-area: 2 / 1 / 3 / -1; }
+  #game.is-playing .square { min-height: max(44px, calc((100dvh - 107px) / 15)); }
+}
+@media (max-width: 400px) {
+  #game.is-playing .game-header { font-size: .82rem; }
+  #game.is-playing .ui-nav .ui-control { padding-inline: 6px; }
+  #game.is-playing .ui-nav { gap: 4px; }
+}
+.run-results figure { min-width: 0; margin: 0; }
+.run-results figcaption { margin: 0 0 6px; font-weight: 650; }
+.results-history { margin-top: 18px; }
+.results-history h2 { margin: 0 0 8px; font-size: 1.2rem; }
+.results-history ol {
+  max-height: 16rem; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0; padding: 0 9px 0 0; list-style: none;
+}
+.results-history li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px;
+  padding: 9px 0; border-top: 1px solid var(--edge); line-height: 1.35;
+}
+.results-history time { color: var(--muted); }
+.results-history strong { color: #ffe391; }
+.results-history .history-mastery { grid-column: 1 / -1; color: var(--success); }
+#run-results:not(:has(dl:not([hidden]))) { grid-template-columns: minmax(0, 480px); }
 #rehearse { color:var(--ink); background:var(--panel); max-width:min(90vw,28rem); border:2px solid var(--control-edge); border-radius:16px }
 #rehearse::backdrop { background:#080912ba }
 #rehearse input { width:7rem }
@@ -379,20 +426,27 @@ button:active { transform: scale(.98); }
     </section>
     <strong class="pill boss-label" id="boss-label" hidden>Boss Battle</strong>
     <h2 id="prompt" tabindex="-1"></h2>
+    <div class="wallet" id="wallet" role="group"></div>
     <p id="feedback" role="status"></p>
     <section class="run-results" id="run-results" aria-label="Peep score breakdown" hidden>
-      <dl>
+      <dl id="run-breakdown" hidden>
         <dt id="run-practice-label">Practice Peeps</dt><dd id="run-practice"></dd>
         <dt>Difficulty multiplier</dt><dd id="run-factor"></dd>
         <dt id="run-boss-label">Boss bonus</dt><dd id="run-boss"></dd>
         <dt id="run-speed-label">Boss speed bonus</dt><dd id="run-speed"></dd>
-        <dt class="run-total">Total Peeps</dt><dd class="run-total" id="run-total"></dd>
         <dt>Level 1</dt><dd id="run-level-1"></dd>
         <dt>Level 2</dt><dd id="run-level-2"></dd>
         <dt>Level 3</dt><dd id="run-level-3"></dd>
         <dt>Level 4</dt><dd id="run-level-4"></dd>
       </dl>
-      <canvas class="peep-pile" id="peep-pile" width="520" height="315" aria-hidden="true"></canvas>
+      <figure>
+        <figcaption><strong class="run-total" id="run-total"></strong> Peeps in the latest game</figcaption>
+        <canvas class="peep-pile" id="peep-pile" width="520" height="315" aria-hidden="true"></canvas>
+      </figure>
+    </section>
+    <section class="results-history" id="results-history" aria-labelledby="history-title" hidden>
+      <h2 id="history-title">Results history</h2>
+      <ol id="history-runs" aria-labelledby="history-title" tabindex="0"></ol>
     </section>
     <form class="boss-entry" id="boss-entry" hidden>
       <label for="boss-input">Your answer</label>
@@ -415,7 +469,6 @@ button:active { transform: scale(.98); }
     <div class="boss-choices" id="boss-choices" aria-label="Answer choices" hidden></div>
     <div class="play-area" id="play-area" hidden>
       <div class="number-board">
-        <div class="wallet" id="wallet" role="group"></div>
         <div class="grid" id="grid" role="group" aria-label="Number grid, 1 to 150. Use arrow keys to move."></div>
       </div>
       <aside class="array-panel" aria-label="Multiplication array">
@@ -1071,6 +1124,7 @@ function mergeLearning(remote) {
   }
   if (savedProgress || questionIndex >= 0) saveProgress(false);
   updateProgressDisplay();
+  renderHistory();
 }
 
 async function syncProgress() {
@@ -1189,6 +1243,10 @@ const highScoreDisplay = document.getElementById('high-score');
 const runResults = document.getElementById('run-results');
 const runTotal = document.getElementById('run-total');
 const peepPile = document.getElementById('peep-pile');
+const runBreakdown = document.getElementById('run-breakdown');
+const resultsHistory = document.getElementById('results-history');
+const historyRuns = document.getElementById('history-runs');
+const runDateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const bossChoices = document.getElementById('boss-choices');
 const bossEntry = document.getElementById('boss-entry');
 const bossInput = document.getElementById('boss-input');
@@ -1257,6 +1315,43 @@ let unlockedBossFacts;
 let newlyUnlockedBossFacts;
 let newlyMasteredFacts;
 let bossAnswers;
+let displayedHeap;
+
+function renderHistory() {
+  if (runStage === 'practice' || runStage === 'boss') return;
+  const runs = learning.events.filter(event => event.kind === 'run' &&
+    Number.isSafeInteger(event.score) && event.score >= 0 &&
+    Number.isFinite(new Date(event.completedAt).getTime()));
+  runs.sort((a, b) => b.completedAt - a.completedAt);
+  resultsHistory.hidden = !runs.length;
+  const previousScroll = historyRuns.scrollTop;
+  const rows = document.createDocumentFragment();
+  for (const run of runs) {
+    const row = document.createElement('li');
+    const time = document.createElement('time');
+    const date = new Date(run.completedAt);
+    time.dateTime = date.toISOString();
+    time.textContent = runDateFormat.format(date);
+    const score = document.createElement('strong');
+    score.textContent = run.score + ' Peeps';
+    row.append(time, score);
+    if (run.masteredFacts?.length) {
+      const facts = document.createElement('span');
+      facts.className = 'history-mastery';
+      facts.textContent = 'Mastered ' + run.masteredFacts.map(([a, b]) => a + ' × ' + b).join(', ');
+      row.append(facts);
+    }
+    rows.append(row);
+  }
+  historyRuns.replaceChildren(rows);
+  historyRuns.scrollTop = previousScroll;
+  const latest = runs[0];
+  if (runStage === 'idle' && latest && displayedHeap !== latest.id) {
+    displayedHeap = latest.id;
+    runResults.hidden = false;
+    tallyScore(latest.score, false, false);
+  }
+}
 
 function bossPeepsEarned() {
   return Math.round((bossScore ?? 0) * maxBossPeeps / bossLimit);
@@ -1294,6 +1389,7 @@ function startRun() {
   runTallying = false;
   updateProgressDisplay();
   runResults.hidden = true;
+  resultsHistory.hidden = true;
   runStage = 'practice';
   runId = newId();
   runEventIds = new Set([runId]);
@@ -1561,6 +1657,9 @@ function finishRun() {
   runTallying = true;
   saveProgress();
   runResults.hidden = false;
+  runBreakdown.hidden = false;
+  historyRuns.scrollTop = 0;
+  renderHistory();
   document.getElementById('run-practice-label').textContent = 'Practice Peeps · ' + practiceCount + ' sums';
   document.getElementById('run-practice').textContent = practicePeeps;
   document.getElementById('run-factor').textContent = '×' + practice.multiplier;
@@ -1619,9 +1718,10 @@ function peepPileSprites() {
   });
 }
 
-function tallyScore(score, newBest) {
+function tallyScore(score, newBest, animate = true) {
   const finish = () => {
     runTotal.textContent = score;
+    if (!animate) return;
     currentScoreDisplay.textContent = score;
     highScoreDisplay.textContent = highScore();
     celebrateResults(newBest);
@@ -1675,7 +1775,7 @@ function tallyScore(score, newBest) {
     finish();
   }
 
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (!animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     showStillPile();
     return;
   }
@@ -1766,7 +1866,7 @@ function tallyScore(score, newBest) {
   const started = performance.now();
   runTotal.textContent = '0';
   drawPile();
-  function animate(now) {
+  function animatePile(now) {
     const duration = (now - started) / 1000;
     if (duration > endTime + .6 && elapsed < endTime - .25) {
       showStillPile();
@@ -1780,9 +1880,9 @@ function tallyScore(score, newBest) {
     drawPile();
     runTotal.textContent = peeps.length;
     if (elapsed >= endTime) finish();
-    else tallyFrame = requestAnimationFrame(animate);
+    else tallyFrame = requestAnimationFrame(animatePile);
   }
-  tallyFrame = requestAnimationFrame(animate);
+  tallyFrame = requestAnimationFrame(animatePile);
 }
 
 function celebrateResults(newBest) {
@@ -1899,6 +1999,7 @@ function playCelebrationAudio(victory) {
 }
 
 updateProgressDisplay();
+renderHistory();
 setupSync();
 startButton.addEventListener('click', startRun);
 
